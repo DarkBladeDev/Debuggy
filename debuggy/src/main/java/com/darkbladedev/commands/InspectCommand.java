@@ -3,6 +3,7 @@ package com.darkbladedev.commands;
 import java.util.List;
 import java.util.Set;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
@@ -53,6 +54,9 @@ public class InspectCommand implements CommandExecutor {
                 
                 case "entity":
                     return handleEntityInspect(sender);
+
+                case "player":
+                    return handlePlayerInspect(sender, args);
 
                 default:
                     sender.sendMessage(MessageUtils.Message("&cOpción no válida. &7(Opciones: hand, block, entity)"));
@@ -183,6 +187,24 @@ public class InspectCommand implements CommandExecutor {
                 "&7- &e" + key.getNamespace() + ":" + key.getKey() +
                 " &7(&fTipo: " + type + "&7) &b-> &a" + value
             ));
+        }
+    }
+
+    private boolean handlePlayerInspect(CommandSender sender, String[] args) {
+        try {
+            if (args.length < 3) {
+                sender.sendMessage(MessageUtils.Message("&cArgumentos insuficientes. &7(&aUso: &6/debuggy inspect player &7<&5nombre del jugador&7>)"));
+                return false;
+            } 
+            String targetPlayerName = args[2];
+            Player targetPlayer = Bukkit.getPlayer(targetPlayerName);
+            PersistentDataContainer container = targetPlayer.getPersistentDataContainer();
+            sendPersistentData(sender, container, "el jugador");
+            return true;
+        } catch (Exception e) {
+            sender.sendMessage(MessageUtils.Message("&cError al inspeccionar el jugador."));
+            e.printStackTrace();
+            return false; 
         }
     }
 }
