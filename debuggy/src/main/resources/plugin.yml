@@ -1,6 +1,6 @@
 main: com.darkbladedev.DebuggyMain
 name: Debuggy
-version: 1.0
+version: 1.1
 description: Debuggy is a Minecraft plugin designed to observe the internal data of the blocks, entities and items of the game.
 api-version: '1.19'
 author: DarkBladeDev
