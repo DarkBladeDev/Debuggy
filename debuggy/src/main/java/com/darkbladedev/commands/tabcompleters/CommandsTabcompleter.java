@@ -6,9 +6,11 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
 
 public class CommandsTabcompleter implements TabCompleter{
 
@@ -28,9 +30,16 @@ public class CommandsTabcompleter implements TabCompleter{
                         Arrays.asList(
                         "hand",
                         "block",
-                        "entity"
+                        "entity",
+                        "player"
                         )
                     );
+                } else if (args.length == 3) {
+                    if (args[1].equalsIgnoreCase("player")) {
+                        for (Player player : Bukkit.getOnlinePlayers()) {
+                            completions.add(player.getName());
+                        }
+                    }
                 }
             }
         }
