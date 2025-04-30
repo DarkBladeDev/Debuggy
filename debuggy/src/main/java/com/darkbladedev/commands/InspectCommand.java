@@ -34,13 +34,13 @@ public class InspectCommand implements CommandExecutor {
         @NotNull String[] args
     ) {
         if (args.length == 0) {
-            sender.sendMessage(MessageUtils.Message("&cUsa: /debuggy inspect <hand|block|entity>"));
+            sender.sendMessage(MessageUtils.Message("&cUsage: &7/debuggy inspect <hand | block | entity | player>"));
             return true;
         }
 
         if (args[0].equalsIgnoreCase("inspect")) {
             if (args.length < 2) {
-                sender.sendMessage(MessageUtils.Message("&cArgumentos insuficientes. &7(&aUso: &6/debuggy inspect &7<&5hand &7| &5block &7| &5entity&7>)"));
+                sender.sendMessage(MessageUtils.Message("&cInsufficient arguments. &7(&aUsage: &6/debuggy inspect &7<&5hand &7| &5block &7| &5entity &7| &5player&7>)"));
                 return true;
             }
 
@@ -59,7 +59,7 @@ public class InspectCommand implements CommandExecutor {
                     return handlePlayerInspect(sender, args);
 
                 default:
-                    sender.sendMessage(MessageUtils.Message("&cOpción no válida. &7(Opciones: hand, block, entity)"));
+                    sender.sendMessage(MessageUtils.Message("&cInvalid option. &7(Options: hand, block, entity, player)"));
                     return true;
             }
         }
@@ -68,7 +68,7 @@ public class InspectCommand implements CommandExecutor {
 
     private boolean handleHandInspect(CommandSender sender) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(MessageUtils.Message("&cSolo jugadores pueden usar este comando."));
+            sender.sendMessage(MessageUtils.Message("&cOnly players can use this command."));
             return true;
         }
 
@@ -76,24 +76,24 @@ public class InspectCommand implements CommandExecutor {
         ItemStack item = player.getInventory().getItemInMainHand();
         
         if (item.getType().isAir()) {
-            player.sendMessage(MessageUtils.Message("&cNo estás sosteniendo ningún ítem."));
+            player.sendMessage(MessageUtils.Message("&cYou are not holding any item."));
             return true;
         }
 
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
-            player.sendMessage(MessageUtils.Message("&eEl ítem no tiene metadatos."));
+            player.sendMessage(MessageUtils.Message("&eThe item has no metadata."));
             return true;
         }
 
         PersistentDataContainer container = meta.getPersistentDataContainer();
-        sendPersistentData(sender, container, "el ítem en tu mano");
+        sendPersistentData(sender, container, "the item in your hand");
         return true;
     }
 
     private boolean handleBlockInspect(CommandSender sender) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(MessageUtils.Message("&cSolo jugadores pueden usar este comando."));
+            sender.sendMessage(MessageUtils.Message("&cOnly players can use this command."));
             return true;
         }
 
@@ -101,18 +101,18 @@ public class InspectCommand implements CommandExecutor {
         Block targetBlock = player.getTargetBlockExact(10);
 
         if (targetBlock == null) {
-            player.sendMessage(MessageUtils.Message("&cNo estás mirando ningún bloque."));
+            player.sendMessage(MessageUtils.Message("&cYou are not looking at any block."));
             return true;
         }
 
         if (!(targetBlock.getState() instanceof TileState)) {
-            player.sendMessage(MessageUtils.Message("&eEste bloque no tiene datos persistentes."));
+            player.sendMessage(MessageUtils.Message("&eThis block has no persistent data."));
             return true;
         }
 
         TileState tileState = (TileState) targetBlock.getState();
         PersistentDataContainer container = tileState.getPersistentDataContainer();
-        sendPersistentData(sender, container, "el bloque mirado");
+        sendPersistentData(sender, container, "the targeted block");
         return true;
     }
 
@@ -134,7 +134,7 @@ public class InspectCommand implements CommandExecutor {
 
     private boolean handleEntityInspect(CommandSender sender) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(MessageUtils.Message("&cSolo jugadores pueden usar este comando."));
+            sender.sendMessage(MessageUtils.Message("&cOnly players can use this command."));
             return true;
         }
 
@@ -142,12 +142,12 @@ public class InspectCommand implements CommandExecutor {
         Entity targetEntity = getTargetEntityManual(player, 10);
 
         if (targetEntity == null) {
-            player.sendMessage(MessageUtils.Message("&cNo estás mirando ninguna entidad."));
+            player.sendMessage(MessageUtils.Message("&cYou are not looking at any entity."));
             return true;
         }
 
         PersistentDataContainer container = targetEntity.getPersistentDataContainer();
-        sendPersistentData(sender, container, "la entidad mirada");
+        sendPersistentData(sender, container, "the targeted entity");
         return true;
     }
 
@@ -155,29 +155,32 @@ public class InspectCommand implements CommandExecutor {
         Set<NamespacedKey> keys = container.getKeys();
 
         if (keys.isEmpty()) {
-            sender.sendMessage(MessageUtils.Message("&eNo se encontraron datos persistentes en " + source + "."));
+            sender.sendMessage(MessageUtils.Message("&eNo persistent data found in " + source + "."));
             return;
         }
 
-        sender.sendMessage(MessageUtils.Message("&6=== &bDatos Persistentes &6(&d" + source + "&6) ==="));
+        sender.sendMessage(MessageUtils.Message("&6=== &bPersistent Data &6(&d" + source + "&6) ==="));
         
         for (NamespacedKey key : keys) {
-            String type = "Desconocido";
-            String value = "No se pudo leer";
+            String type = "Unknown";
+            String value = "Could not read";
 
-            // Intentar determinar el tipo de dato
+            // Try to determine the data type
             if (container.has(key, PersistentDataType.STRING)) {
                 type = "String";
                 value = container.get(key, PersistentDataType.STRING);
             } else if (container.has(key, PersistentDataType.INTEGER)) {
-                type = "Entero";
+                type = "Integer";
                 value = String.valueOf(container.get(key, PersistentDataType.INTEGER));
             } else if (container.has(key, PersistentDataType.DOUBLE)) {
-                type = "Decimal";
+                type = "Double";
                 value = String.valueOf(container.get(key, PersistentDataType.DOUBLE));
             } else if (container.has(key, PersistentDataType.LONG)) {
                 type = "Long";
                 value = String.valueOf(container.get(key, PersistentDataType.LONG));
+            } else if (container.has(key, PersistentDataType.BOOLEAN)) {
+                type = "Boolean";
+                value = String.valueOf(container.get(key, PersistentDataType.BOOLEAN));
             } else if (container.has(key, PersistentDataType.BYTE_ARRAY)) {
                 type = "Byte Array";
                 value = "[...]";
@@ -185,7 +188,7 @@ public class InspectCommand implements CommandExecutor {
 
             sender.sendMessage(MessageUtils.Message(
                 "&7- &e" + key.getNamespace() + ":" + key.getKey() +
-                " &7(&fTipo: " + type + "&7) &b-> &a" + value
+                " &7(&fType: " + type + "&7) &b-> &a" + value
             ));
         }
     }
@@ -193,16 +196,20 @@ public class InspectCommand implements CommandExecutor {
     private boolean handlePlayerInspect(CommandSender sender, String[] args) {
         try {
             if (args.length < 3) {
-                sender.sendMessage(MessageUtils.Message("&cArgumentos insuficientes. &7(&aUso: &6/debuggy inspect player &7<&5nombre del jugador&7>)"));
+                sender.sendMessage(MessageUtils.Message("&cInsufficient arguments. &7(&aUsage: &6/debuggy inspect player &7<&5player name&7>)"));
                 return false;
             } 
             String targetPlayerName = args[2];
             Player targetPlayer = Bukkit.getPlayer(targetPlayerName);
+            if (targetPlayer == null) {
+                sender.sendMessage(MessageUtils.Message("&cPlayer not found."));
+                return false;
+            }
             PersistentDataContainer container = targetPlayer.getPersistentDataContainer();
-            sendPersistentData(sender, container, "el jugador");
+            sendPersistentData(sender, container, "player " + targetPlayerName);
             return true;
         } catch (Exception e) {
-            sender.sendMessage(MessageUtils.Message("&cError al inspeccionar el jugador."));
+            sender.sendMessage(MessageUtils.Message("&cError inspecting player."));
             e.printStackTrace();
             return false; 
         }
