@@ -297,4 +297,29 @@ class UtilsTest extends BaseTest {
         assertFalse(ValidationUtils.isValidFileName(""), "Cadena vacía no debería ser un nombre válido");
         assertFalse(ValidationUtils.isValidFileName(null), "null no debería ser un nombre válido");
     }
+
+    @Test
+    @DisplayName("ValidationUtils - Debería validar claves PDC correctamente")
+    void testValidateKey() {
+        // Test casos válidos - formato simple
+        assertTrue(ValidationUtils.isValidKey("simple_key"), "'simple_key' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("test123"), "'test123' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("data-backup"), "'data-backup' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("config.value"), "'config.value' debería ser una clave válida");
+        
+        // Test casos válidos - formato namespace:key
+        assertTrue(ValidationUtils.isValidKey("heartless:zombie_infection_counter"), "'heartless:zombie_infection_counter' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("minecraft:custom_data"), "'minecraft:custom_data' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("plugin:player_data"), "'plugin:player_data' debería ser una clave válida");
+        assertTrue(ValidationUtils.isValidKey("namespace:sub/path"), "'namespace:sub/path' debería ser una clave válida");
+        
+        // Test casos inválidos
+        assertFalse(ValidationUtils.isValidKey(""), "Cadena vacía no debería ser una clave válida");
+        assertFalse(ValidationUtils.isValidKey(null), "null no debería ser una clave válida");
+        assertFalse(ValidationUtils.isValidKey("   "), "Espacios en blanco no deberían ser una clave válida");
+        assertFalse(ValidationUtils.isValidKey("key with spaces"), "Claves con espacios no deberían ser válidas");
+        assertFalse(ValidationUtils.isValidKey("key@invalid"), "Claves con '@' no deberían ser válidas");
+        assertFalse(ValidationUtils.isValidKey("key#invalid"), "Claves con '#' no deberían ser válidas");
+        assertFalse(ValidationUtils.isValidKey("key$invalid"), "Claves con '$' no deberían ser válidas");
+    }
 }

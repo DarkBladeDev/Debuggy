@@ -52,7 +52,8 @@ public class ValidationUtils {
         }
         
         // Verificar que no contenga caracteres especiales problemáticos
-        return key.matches("^[a-zA-Z0-9_.-]+$");
+        // Permite letras, números, guiones bajos, puntos, guiones y dos puntos (para namespace:key)
+        return key.matches("^[a-zA-Z0-9_.:/-]+$");
     }
 
     /**
