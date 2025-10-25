@@ -8,8 +8,10 @@ import java.util.Map;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 
@@ -69,42 +71,55 @@ public class Copy implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "copy")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
             return;
         }
 
-        // Validar argumentos
-        if (args.length < 1) {
-            sender.sendMessage("§cUso: /nbt copy <target> [key]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /nbt copy @hand §8- Copia todo el NBT del item en mano");
-            sender.sendMessage("§7  /nbt copy @hand display §8- Copia solo la clave 'display'");
-            sender.sendMessage("§7  /nbt copy slot:0 Enchantments §8- Copia encantamientos del slot 0");
+        // Validar argumentos mínimos
+        if (args.length < 2) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /nbt copy <source> <destination> [path]</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt copy @s @p</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt copy @s @p CustomData</gray>"));
             return;
         }
 
-        String targetString = args[0];
-        String specificKey = args.length > 1 ? args[1] : null;
-
-        // Resolver target
-        TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
-        if (!targetResult.isSuccess()) {
-            sender.sendMessage("§cError en target: " + targetResult.getErrorMessage());
+        // Resolver source target
+        TargetResolver.TargetResult sourceResult = TargetResolver.resolveTarget(sender, args[0]);
+        if (!sourceResult.isSuccess()) {
+            sender.sendMessage(MM.toComponent("<red>Source: " + sourceResult.getErrorMessage() + "</red>"));
             return;
         }
 
-        // Verificar que el target es un ItemStack
-        if (!(targetResult.getTarget() instanceof ItemStack)) {
-            sender.sendMessage("§cEl target debe ser un item válido.");
+        // Resolver destination target
+        TargetResolver.TargetResult destResult = TargetResolver.resolveTarget(sender, args[1]);
+        if (!destResult.isSuccess()) {
+            sender.sendMessage(MM.toComponent("<red>Destination: " + destResult.getErrorMessage() + "</red>"));
             return;
         }
 
-        ItemStack item = (ItemStack) targetResult.getTarget();
+        Object source = sourceResult.getTarget();
+        Object destination = destResult.getTarget();
+
+        if (!TargetResolver.isValidNBTTarget(source)) {
+            sender.sendMessage(MM.toComponent("<red>El source especificado no puede almacenar datos NBT.</red>"));
+            return;
+        }
+
+        if (!TargetResolver.isValidNBTTarget(destination)) {
+            sender.sendMessage(MM.toComponent("<red>El destination especificado no puede almacenar datos NBT.</red>"));
+            return;
+        }
+
+        // Obtener clave específica si se proporciona
+        String specificKey = args.length > 2 ? args[2] : null;
+
+        ItemStack item = (ItemStack) sourceResult.getTarget();
         if (item == null || item.getType().isAir()) {
-            sender.sendMessage("§cNo hay item en " + targetResult.getDescription() + ".");
+            sender.sendMessage(plugin.getPrefix() + " <red>No hay item en " + sourceResult.getDescription() + ".");
             return;
         }
 
@@ -141,15 +156,15 @@ public class Copy implements SubcommandExecutor, TabCompletable {
 
             // Procesar resultado
             if ("not_found".equals(nbtResult)) {
-                sender.sendMessage("§cLa clave '" + specificKey + "' no existe en " + targetResult.getDescription() + ".");
+                sender.sendMessage(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no existe en " + sourceResult.getDescription() + ".");
                 return;
             } else if ("error_value".equals(nbtResult)) {
-                sender.sendMessage("§cError al obtener el valor de la clave '" + specificKey + "'.");
+                sender.sendMessage(plugin.getPrefix() + " <red>Error al obtener el valor de la clave '" + specificKey + "'.");
                 return;
             }
 
             if (copiedData.isEmpty()) {
-                sender.sendMessage("§7" + targetResult.getDescription() + " no tiene datos NBT para copiar.");
+                sender.sendMessage(plugin.getPrefix() + " <gray>" + sourceResult.getDescription() + " no tiene datos NBT para copiar.");
                 return;
             }
 
@@ -158,31 +173,31 @@ public class Copy implements SubcommandExecutor, TabCompletable {
             copiedKeys = copiedData.size();
 
             // Confirmar la operación
-            sender.sendMessage("§a✓ Datos NBT copiados exitosamente:");
-            sender.sendMessage("§7Origen: §f" + targetResult.getDescription());
+            sender.sendMessage(plugin.getPrefix() + " <green>✓ Datos NBT copiados exitosamente:");
+            sender.sendMessage("<gray>Origen: <white>" + sourceResult.getDescription());
             if (specificKey != null) {
-                sender.sendMessage("§7Clave: §f" + specificKey);
+                sender.sendMessage("<gray>Clave: <white>" + specificKey);
             } else {
-                sender.sendMessage("§7Claves copiadas: §f" + copiedKeys);
+                sender.sendMessage("<gray>Claves copiadas: <white>" + copiedKeys);
             }
-            sender.sendMessage("§7Usa /nbt paste <target> para aplicar los datos copiados.");
+            sender.sendMessage("<gray>Usa /nbt paste <target> para aplicar los datos copiados.");
 
             // Mostrar preview de los datos copiados
             if (copiedKeys <= 5) {
-                sender.sendMessage("§7Datos copiados:");
+                sender.sendMessage("<gray>Datos copiados:");
                 for (Map.Entry<String, Object> entry : copiedData.entrySet()) {
                     String value = entry.getValue().toString();
                     if (value.length() > 50) {
                         value = value.substring(0, 47) + "...";
                     }
-                    sender.sendMessage("§7  • §f" + entry.getKey() + "§7: §f" + value);
+                    sender.sendMessage("<gray>  • <white>" + entry.getKey() + "<gray>: <white>" + value);
                 }
             } else {
-                sender.sendMessage("§7Datos copiados: " + copiedKeys + " claves (usa /nbt paste para ver detalles)");
+                sender.sendMessage("<gray>Datos copiados: " + copiedKeys + " claves (usa /nbt paste para ver detalles)");
             }
 
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar datos NBT: " + e.getMessage());
+            sender.sendMessage(plugin.getPrefix() + " <red>Error al procesar datos NBT: " + e.getMessage());
         }
     }
 

@@ -19,14 +19,12 @@ public class Reload implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!sender.hasPermission("heartless.reload")) {
-            sender.sendMessage(MM.toComponent("<red>No tienes permiso recargar el plugin."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permiso recargar el plugin."));
             return;
         }
-
-        Main plugin = Main.getInstance();
 
         try {
             // Recargar configuración principal (si existe)

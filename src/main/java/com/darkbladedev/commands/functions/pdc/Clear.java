@@ -1,9 +1,10 @@
 package com.darkbladedev.commands.functions.pdc;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
-import com.darkbladedev.utils.ValidationUtils;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -27,31 +28,32 @@ public class Clear implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!ValidationUtils.hasPDCPermission(sender, "clear")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.clear")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 1)) {
-            sender.sendMessage("§cUso: /pdc clear <target> [confirm]");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
-            sender.sendMessage("§7Usa 'confirm' como segundo argumento para confirmar la operación");
+        // Verificar argumentos mínimos
+        if (args.length < 1) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc clear <target> [--confirm]"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc clear @s --confirm <dark_gray>- Limpia todos los datos PDC del jugador"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc clear @looking_at --confirm <dark_gray>- Limpia datos del bloque/entidad"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage("<red>" + targetResult.getErrorMessage());
             return;
         }
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
             return;
         }
 
@@ -59,7 +61,7 @@ public class Clear implements SubcommandExecutor, TabCompletable {
         Set<NamespacedKey> keys = container.getKeys();
         
         if (keys.isEmpty()) {
-            sender.sendMessage("§7" + targetResult.getDescription() + " no tiene datos PDC para limpiar.");
+            sender.sendMessage("<gray>" + targetResult.getDescription() + " no tiene datos PDC para limpiar.");
             return;
         }
 
@@ -68,25 +70,25 @@ public class Clear implements SubcommandExecutor, TabCompletable {
         
         if (!confirmed) {
             // Mostrar advertencia y solicitar confirmación
-            sender.sendMessage("§c⚠ ADVERTENCIA: Esta operación eliminará TODAS las claves PDC del target.");
-            sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Claves a eliminar: §f" + keys.size());
+            sender.sendMessage("<red>⚠ ADVERTENCIA: Esta operación eliminará TODAS las claves PDC del target.");
+            sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Claves a eliminar: <white>" + keys.size());
             sender.sendMessage("");
             
             // Mostrar preview de las claves que se eliminarán
-            sender.sendMessage("§7Claves que serán eliminadas:");
+            sender.sendMessage("<gray>Claves que serán eliminadas:");
             int count = 0;
             for (NamespacedKey key : keys) {
                 if (count >= 10) {
-                    sender.sendMessage("§7  ... y " + (keys.size() - count) + " más");
+                    sender.sendMessage("<gray>  ... y " + (keys.size() - count) + " más");
                     break;
                 }
-                sender.sendMessage("§7  • §f" + key);
+                sender.sendMessage("<gray>  • <white>" + key);
                 count++;
             }
             
             sender.sendMessage("");
-            sender.sendMessage("§ePara confirmar, ejecuta: §f/pdc clear " + args[0] + " confirm");
+            sender.sendMessage("<yellow>Para confirmar, ejecuta: <white>/pdc clear " + args[0] + " confirm");
             return;
         }
 
@@ -99,21 +101,21 @@ public class Clear implements SubcommandExecutor, TabCompletable {
         }
 
         // Confirmar la operación
-        sender.sendMessage("§a✓ PDC limpiado exitosamente:");
-        sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-        sender.sendMessage("§7Claves eliminadas: §f" + removedKeys.size());
+        sender.sendMessage("<green>✓ PDC limpiado exitosamente:");
+        sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
+        sender.sendMessage("<gray>Claves eliminadas: <white>" + removedKeys.size());
         
         // Mostrar algunas de las claves eliminadas
         if (!removedKeys.isEmpty()) {
             sender.sendMessage("");
-            sender.sendMessage("§7Claves eliminadas:");
+            sender.sendMessage("<gray>Claves eliminadas:");
             int count = 0;
             for (NamespacedKey key : removedKeys) {
                 if (count >= 5) {
-                    sender.sendMessage("§7  ... y " + (removedKeys.size() - count) + " más");
+                    sender.sendMessage("<gray>  ... y " + (removedKeys.size() - count) + " más");
                     break;
                 }
-                sender.sendMessage("§7  • §f" + key);
+                sender.sendMessage("<gray>  • <white>" + key);
                 count++;
             }
         }
@@ -121,7 +123,7 @@ public class Clear implements SubcommandExecutor, TabCompletable {
         // Verificar que realmente se limpiaron todas las claves
         Set<NamespacedKey> remainingKeys = container.getKeys();
         if (!remainingKeys.isEmpty()) {
-            sender.sendMessage("§6⚠ Advertencia: Algunas claves no pudieron ser eliminadas (" + remainingKeys.size() + " restantes)");
+            sender.sendMessage("<gold>⚠ Advertencia: Algunas claves no pudieron ser eliminadas (" + remainingKeys.size() + " restantes)");
         }
     }
 

@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.pdc;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import org.bukkit.NamespacedKey;
@@ -28,44 +30,45 @@ public class Set implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!ValidationUtils.hasPDCPermission(sender, "set")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.set")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 4)) {
-            sender.sendMessage("§cUso: /pdc set <target> <key> <type> <value>");
-            sender.sendMessage("§7Target: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, 'looking'");
-            sender.sendMessage("§7Types: string, int, long, double, float, boolean, byte, short");
+        // Verificar argumentos mínimos
+        if (args.length < 3) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc set <target> <key> <value> [type]"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc set @s my_plugin:level 5 <dark_gray>- Establece un valor entero"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc set @looking_at custom:name \"Mi Item\" string <dark_gray>- Establece texto"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage("<red>" + targetResult.getErrorMessage());
             return;
         }
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
             return;
         }
 
         // Validar y crear la clave
         String keyString = args[1];
         if (!ValidationUtils.isValidKey(keyString)) {
-            sender.sendMessage("§cClave inválida. Use solo letras, números, guiones y puntos.");
+            sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
             return;
         }
 
         NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
         if (key == null) {
-            sender.sendMessage("§cFormato de clave inválido. Use 'namespace:key' o solo 'key'.");
+            sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
             return;
         }
 
@@ -75,14 +78,14 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
         // Parsear y establecer el valor
         if (setValueInContainer(container, key, type, valueString)) {
-            sender.sendMessage("§a✓ Valor establecido exitosamente:");
-            sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Key: §f" + key);
-            sender.sendMessage("§7Type: §f" + type);
-            sender.sendMessage("§7Value: §f" + valueString);
+            sender.sendMessage("<green>✓ Valor establecido exitosamente:");
+            sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Key: <white>" + key);
+            sender.sendMessage("<gray>Type: <white>" + type);
+            sender.sendMessage("<gray>Value: <white>" + valueString);
         } else {
-            sender.sendMessage("§cError al establecer el valor. Verifique el tipo y formato del valor.");
-            sender.sendMessage("§7Tipos soportados: string, int, long, double, float, boolean, byte, short");
+            sender.sendMessage("<red>Error al establecer el valor. Verifique el tipo y formato del valor.");
+            sender.sendMessage("<gray>Tipos soportados: string, int, long, double, float, boolean, byte, short");
         }
     }
 

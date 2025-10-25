@@ -120,11 +120,11 @@ class PDCAdvancedCommandsTest extends BaseTest {
         copyMock.when(() -> Copy.getCachedData("testPlayer")).thenReturn(testData);
         
         // Act
-        copyCommand.execute(sender, args);
+        copyCommand.execute(sender, args, plugin);
 
         // Assert
         verifyMessageContains(sender, "Datos PDC copiados exitosamente");
-        verifyMessageContains(sender, "Claves copiadas: §f1");
+        verifyMessageContains(sender, "Claves copiadas: <white>1");
         
         // Verificar que los datos están en el cache
         Map<NamespacedKey, Object> copiedData = Copy.getCachedData("testPlayer");
@@ -158,10 +158,10 @@ class PDCAdvancedCommandsTest extends BaseTest {
         copyMock.when(() -> Copy.getCachedData("testPlayer")).thenReturn(expectedData);
         
         // Act
-        copyCommand.execute(sender, args);
+        copyCommand.execute(sender, args, plugin);
 
         // Assert
-        verifyMessageContains(sender, "Claves copiadas: §f3");
+        verifyMessageContains(sender, "Claves copiadas: <white>3");
         
         Map<NamespacedKey, Object> copiedData = Copy.getCachedData("testPlayer");
         assertEquals(3, copiedData.size(), "Deberían copiarse 3 claves");
@@ -180,7 +180,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         var destPdc = destPlayer.getPersistentDataContainer();
         
         // Act
-        pasteCommand.execute(sender, args);
+        pasteCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "Datos PDC pegados exitosamente");
@@ -205,7 +205,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         when(destPdc.has(key, PersistentDataType.STRING)).thenReturn(true);
         
         // Act
-        pasteCommand.execute(sender, args);
+        pasteCommand.execute(sender, args, plugin);
         
         // Assert
         verify(destPdc).set(key, PersistentDataType.STRING, TEST_VALUE);
@@ -224,7 +224,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         when(pdc.get(createTestKey(TEST_KEY), PersistentDataType.STRING)).thenReturn(TEST_VALUE);
         
         // Act
-        saveCommand.execute(sender, args);
+        saveCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "Datos PDC guardados exitosamente");
@@ -249,7 +249,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         var destPdc = destPlayer.getPersistentDataContainer();
         
         // Act
-        loadCommand.execute(sender, args);
+        loadCommand.execute(sender, args, plugin);
         
         // Assert
         // Nota: En un entorno real, necesitaríamos configurar el directorio de datos del plugin
@@ -268,7 +268,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         when(pdc.get(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenReturn(TEST_VALUE);
         
         // Act - Copiar
-        copyCommand.execute(sender, copyArgs);
+        copyCommand.execute(sender, copyArgs, plugin);
         
         // Assert - Verificar copia
         verifyMessageContains(sender, "Datos PDC copiados exitosamente");
@@ -276,7 +276,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         // Act - Pegar
         String[] pasteArgs = createArgs("dest");
         var destPdc = destPlayer.getPersistentDataContainer();
-        pasteCommand.execute(sender, pasteArgs);
+        pasteCommand.execute(sender, pasteArgs, plugin);
         
         // Assert - Verificar pegado
         verify(destPdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), eq(TEST_VALUE));
@@ -290,7 +290,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         String[] args = createArgs("dest");
         
         // Act
-        pasteCommand.execute(sender, args);
+        pasteCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "No tienes datos en tu clipboard");
@@ -301,10 +301,10 @@ class PDCAdvancedCommandsTest extends BaseTest {
     void testInsufficientArguments() {
         // Test Copy sin argumentos
         String[] emptyArgs = createArgs();
-        copyCommand.execute(sender, emptyArgs);
+        copyCommand.execute(sender, emptyArgs, plugin);
         
         // Test Save sin argumentos suficientes
         String[] insufficientSaveArgs = createArgs("source");
-        saveCommand.execute(sender, insufficientSaveArgs);
+        saveCommand.execute(sender, insufficientSaveArgs, plugin);
     }
 }

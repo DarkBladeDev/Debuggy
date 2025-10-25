@@ -11,6 +11,7 @@ import java.util.List;
 
 public class Main extends JavaPlugin {
     private static Main instance;
+    public final String prefix = "<gradient:#ea6459:#ee7a51:#f19048:#f4a640:#f8bd37:#fcd32f:#ffe926>Debuggy</gradient>";
 
     public static Main getInstance() {
         return instance;
@@ -37,7 +38,6 @@ public class Main extends JavaPlugin {
         debuggyCommand.setDescription("Main commands.");
         debuggyCommand.setAliases(Arrays.asList("ds"));
         debuggyCommand.setPermission("debuggy.use.main");
-        debuggyCommand.setPermissionMessage("You do not have permission to use this command.");
         
         // Registrar el comando en el servidor
         getServer().getCommandMap().register("debuggy", debuggyCommand);
@@ -53,8 +53,7 @@ public class Main extends JavaPlugin {
     }
 
     public String getPrefix() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPrefix'");
+        return prefix;
     }
 
 

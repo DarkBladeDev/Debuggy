@@ -70,7 +70,7 @@ class PDCCommandsTest extends BaseTest {
         setupPDCMock(TEST_KEY, TEST_VALUE);
         
         // Act
-        getCommand.execute(sender, args);
+        getCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, TEST_VALUE);
@@ -87,7 +87,7 @@ class PDCCommandsTest extends BaseTest {
         when(pdc.has(key, PersistentDataType.STRING)).thenReturn(false);
         
         // Act
-        getCommand.execute(sender, args);
+        getCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "no existe");
@@ -102,7 +102,7 @@ class PDCCommandsTest extends BaseTest {
         setupPDCMock(TEST_KEY, TEST_VALUE);
         
         // Act
-        setCommand.execute(sender, args);
+        setCommand.execute(sender, args, plugin);
         
         // Assert
         verify(pdc).set(key, PersistentDataType.STRING, TEST_VALUE);
@@ -116,14 +116,14 @@ class PDCCommandsTest extends BaseTest {
         String[] intArgs = createArgs(TEST_PLAYER_NAME, "int_key", "int", "123");
         NamespacedKey intKey = createTestKey("int_key");
         
-        setCommand.execute(sender, intArgs);
+        setCommand.execute(sender, intArgs, plugin);
         verify(pdc).set(intKey, PersistentDataType.INTEGER, 123);
         
         // Test Double
         String[] doubleArgs = createArgs(TEST_PLAYER_NAME, "double_key", "double", "123.45");
         NamespacedKey doubleKey = createTestKey("double_key");
         
-        setCommand.execute(sender, doubleArgs);
+        setCommand.execute(sender, doubleArgs, plugin);
         verify(pdc).set(doubleKey, PersistentDataType.DOUBLE, 123.45);
     }
     
@@ -138,7 +138,7 @@ class PDCCommandsTest extends BaseTest {
         when(pdc.get(key, PersistentDataType.STRING)).thenReturn(TEST_VALUE);
         
         // Act
-        removeCommand.execute(sender, args);
+        removeCommand.execute(sender, args, plugin);
         
         // Assert
         verify(pdc).remove(key);
@@ -154,7 +154,7 @@ class PDCCommandsTest extends BaseTest {
         when(pdc.has(key, PersistentDataType.STRING)).thenReturn(false);
         
         // Act
-        removeCommand.execute(sender, args);
+        removeCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "no existe");
@@ -172,7 +172,7 @@ class PDCCommandsTest extends BaseTest {
         when(pdc.getKeys()).thenReturn(keys);
         
         // Act
-        listCommand.execute(sender, args);
+        listCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "key1");
@@ -191,7 +191,7 @@ class PDCCommandsTest extends BaseTest {
         when(pdc.getKeys()).thenReturn(keys);
         
         // Act
-        clearCommand.execute(sender, args);
+        clearCommand.execute(sender, args, plugin);
         
         // Assert
         verify(pdc, times(2)).remove(any(NamespacedKey.class));
@@ -204,7 +204,7 @@ class PDCCommandsTest extends BaseTest {
         // Test Get sin argumentos suficientes (0 argumentos)
         String[] insufficientArgs = createArgs();
         
-        getCommand.execute(sender, insufficientArgs);
+        getCommand.execute(sender, insufficientArgs, plugin);
         verifyMessageContains(sender, "Uso:");
     }
     
@@ -216,7 +216,7 @@ class PDCCommandsTest extends BaseTest {
         String[] args = createArgs(TEST_PLAYER_NAME, TEST_KEY);
         
         // Act
-        getCommand.execute(sender, args);
+        getCommand.execute(sender, args, plugin);
         
         // Assert
         verifyMessageContains(sender, "permisos");

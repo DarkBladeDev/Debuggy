@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.nbt;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import de.tr7zw.changeme.nbtapi.NBTCompound;
@@ -31,31 +33,32 @@ public class List implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "list")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
             return;
         }
 
         // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 1)) {
-            sender.sendMessage("§cUso: /nbt list <target> [filter]");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
-            sender.sendMessage("§7Filter: filtro opcional para buscar tags específicos");
+        if (args.length < 1) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /nbt list <target> [path]</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt list @s</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt list @s CustomData</gray>"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage() + "</red>"));
             return;
         }
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos NBT.");
+            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos NBT.</red>"));
             return;
         }
 
@@ -66,7 +69,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage("§cNo se pudo acceder a los datos NBT del target.");
+                sender.sendMessage(MM.toComponent("<red>No se pudo acceder a los datos NBT del target.</red>"));
                 return;
             }
 
@@ -74,7 +77,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             Set<String> keys = nbtCompound.getKeys();
             
             if (keys.isEmpty()) {
-                sender.sendMessage("§7" + targetResult.getDescription() + " no tiene tags NBT almacenados.");
+                sender.sendMessage(MM.toComponent("<gray>" + targetResult.getDescription() + " no tiene tags NBT almacenados.</gray>"));
                 return;
             }
 
@@ -87,20 +90,20 @@ public class List implements SubcommandExecutor, TabCompletable {
             }
 
             if (filteredKeys.isEmpty()) {
-                sender.sendMessage("§7No se encontraron tags NBT que coincidan con el filtro '" + filter + "'.");
+                sender.sendMessage(MM.toComponent("<gray>No se encontraron tags NBT que coincidan con el filtro '" + filter + "'.</gray>"));
                 return;
             }
 
             // Mostrar los resultados
-            sender.sendMessage("§a=== NBT Tags ====");
-            sender.sendMessage("§7Target: §f" + targetResult.getDescription());
+            sender.sendMessage(MM.toComponent("<green>=== NBT Tags ====</green>"));
+            sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription() + "</white></gray>"));
             if (filter != null) {
-                sender.sendMessage("§7Filter: §f" + filter);
-                sender.sendMessage("§7Matches: §f" + filteredKeys.size() + "§7/§f" + keys.size());
+                sender.sendMessage(MM.toComponent("<gray>Filter: <white>" + filter + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Matches: <white>" + filteredKeys.size() + "</white><gray>/<white>" + keys.size() + "</white></gray>"));
             } else {
-                sender.sendMessage("§7Total tags: §f" + keys.size());
+                sender.sendMessage(MM.toComponent("<gray>Total tags: <white>" + keys.size() + "</white></gray>"));
             }
-            sender.sendMessage("");
+            sender.sendMessage(MM.toComponent(""));
 
             // Mostrar cada tag con su tipo y valor
             for (String key : filteredKeys) {
@@ -108,7 +111,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             }
             
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar NBT: " + e.getMessage());
+            sender.sendMessage(MM.toComponent("<red>Error al procesar NBT: " + e.getMessage() + "</red>"));
         }
     }
 
@@ -123,10 +126,10 @@ public class List implements SubcommandExecutor, TabCompletable {
             String typeString = type != null ? type.name() : "UNKNOWN";
             String displayValue = formatValue(value);
             
-            sender.sendMessage("§7• §f" + key + " §7(" + typeString + "): §f" + displayValue);
+            sender.sendMessage(MM.toComponent("<gray>• <white>" + key + "</white> <gray>(" + typeString + "): <white>" + displayValue + "</white></gray>"));
             
         } catch (Exception e) {
-            sender.sendMessage("§7• §f" + key + " §7(ERROR): §c" + e.getMessage());
+            sender.sendMessage(MM.toComponent("<gray>• <white>" + key + "</white> <gray>(ERROR): <red>" + e.getMessage() + "</red></gray>"));
         }
     }
 

@@ -7,12 +7,16 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandSender;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataHolder;
 import org.bukkit.persistence.PersistentDataType;
 
 import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.ClipboardManager;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
+import com.darkbladedev.utils.TargetResolver.TargetResult;
 
 /**
  * Comando para pegar datos PDC desde el clipboard a un target
@@ -49,20 +53,19 @@ public class Paste implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!sender.hasPermission("debuggy.pdc.paste")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.paste")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos
+        // Verificar argumentos mínimos
         if (args.length < 1) {
-            sender.sendMessage("§cUso: /pdc paste <target> [key] [--overwrite]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /pdc paste @s §8- Pega todos los datos del clipboard");
-            sender.sendMessage("§7  /pdc paste @p my_plugin:data §8- Pega una clave específica");
-            sender.sendMessage("§7  /pdc paste @looking_at --overwrite §8- Sobrescribe datos existentes");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc paste <target> [key]"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc paste @s <dark_gray>- Pega todos los datos del clipboard a ti"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc paste @looking_at my_plugin:data <dark_gray>- Pega una clave específica"));
             return;
         }
 
@@ -80,27 +83,29 @@ public class Paste implements SubcommandExecutor, TabCompletable {
         }
 
         // Verificar si hay datos en el clipboard
-        Map<NamespacedKey, Object> cachedData = Copy.getCachedData(sender.getName());
-        if (cachedData == null || cachedData.isEmpty()) {
-            sender.sendMessage("§cNo tienes datos en tu clipboard. Usa /pdc copy primero.");
+        if (!ClipboardManager.hasData(sender)) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes datos en tu clipboard. Usa /pdc copy primero."));
             return;
         }
 
         // Resolver target
-        TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
+        TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§cError en target: " + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage()));
             return;
         }
 
-        // Obtener container
-        PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
-        if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+        // Verificar que el target pueda almacenar PDC
+        PersistentDataHolder targetHolder = targetResult.getTarget();
+        if (targetHolder == null) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El target no puede almacenar datos PDC."));
             return;
         }
 
         try {
+            Map<NamespacedKey, Object> clipboardData = ClipboardManager.getData(sender);
+            PersistentDataContainer container = targetHolder.getPersistentDataContainer();
+            
             int pastedKeys = 0;
             int skippedKeys = 0;
             List<String> conflicts = new ArrayList<>();
@@ -109,32 +114,32 @@ public class Paste implements SubcommandExecutor, TabCompletable {
                 // Pegar clave específica
                 NamespacedKey key = NamespacedKey.fromString(specificKey);
                 if (key == null) {
-                    sender.sendMessage("§cClave inválida: " + specificKey);
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Clave inválida: " + specificKey));
                     return;
                 }
 
-                if (!cachedData.containsKey(key)) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' no está en tu clipboard.");
-                    sender.sendMessage("§7Claves disponibles: " + String.join(", ", 
-                        cachedData.keySet().stream().map(NamespacedKey::toString).toArray(String[]::new)));
+                if (!clipboardData.containsKey(key)) {
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no está en tu clipboard."));
+                    sender.sendMessage(MM.toComponent("<gray>Claves disponibles: " + String.join(", ", 
+                        clipboardData.keySet().stream().map(NamespacedKey::toString).toArray(String[]::new))));
                     return;
                 }
 
                 if (container.has(key) && !overwrite) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + ".");
-                    sender.sendMessage("§7Usa --overwrite para sobrescribir o /pdc remove para eliminarla primero.");
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + "."));
+                    sender.sendMessage(MM.toComponent("<gray>Usa --overwrite para sobrescribir o /pdc remove para eliminarla primero."));
                     return;
                 }
 
-                if (pasteValue(container, key, cachedData.get(key))) {
+                if (pasteValue(container, key, clipboardData.get(key))) {
                     pastedKeys = 1;
                 } else {
-                    sender.sendMessage("§cError al pegar la clave '" + specificKey + "'.");
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al pegar la clave '" + specificKey + "'."));
                     return;
                 }
             } else {
                 // Pegar todas las claves
-                for (Map.Entry<NamespacedKey, Object> entry : cachedData.entrySet()) {
+                for (Map.Entry<NamespacedKey, Object> entry : clipboardData.entrySet()) {
                     NamespacedKey key = entry.getKey();
                     Object value = entry.getValue();
 
@@ -153,23 +158,23 @@ public class Paste implements SubcommandExecutor, TabCompletable {
             }
 
             // Mostrar resultados
-            sender.sendMessage("§a✓ Datos PDC pegados exitosamente:");
-            sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Claves pegadas: §f" + pastedKeys);
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <green>✓ Datos PDC pegados exitosamente:"));
+            sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
+            sender.sendMessage(MM.toComponent("<gray>Claves pegadas: <white>" + pastedKeys));
             
             if (skippedKeys > 0) {
-                sender.sendMessage("§7Claves omitidas: §f" + skippedKeys);
+                sender.sendMessage(MM.toComponent("<gray>Claves omitidas: <white>" + skippedKeys));
                 if (!conflicts.isEmpty()) {
-                    sender.sendMessage("§7Conflictos (usa --overwrite): §f" + String.join(", ", conflicts));
+                    sender.sendMessage(MM.toComponent("<gray>Conflictos (usa --overwrite): <white>" + String.join(", ", conflicts)));
                 }
             }
 
             if (pastedKeys > 0) {
-                sender.sendMessage("§7Tip: Usa /pdc list " + targetString + " para ver los datos pegados.");
+                sender.sendMessage(MM.toComponent("<gray>Tip: Usa /pdc list " + targetString + " para ver los datos pegados."));
             }
 
         } catch (Exception e) {
-            sender.sendMessage("§cError al pegar datos PDC: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al pegar datos PDC: " + e.getMessage()));
             Main.getInstance().getLogger().warning("Error en PDC Paste: " + e.getMessage());
         }
     }

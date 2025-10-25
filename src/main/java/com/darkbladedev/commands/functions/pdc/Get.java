@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.pdc;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import org.bukkit.NamespacedKey;
@@ -28,30 +30,32 @@ public class Get implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!ValidationUtils.hasPDCPermission(sender, "get")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.get")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 1)) {
-            sender.sendMessage("§cUso: /pdc get <target> [key]");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
+        // Verificar argumentos mínimos
+        if (args.length < 2) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc get <target> <key>"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc get @s my_plugin:data <dark_gray>- Obtiene el valor de una clave"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc get @looking_at custom:level <dark_gray>- Obtiene datos del bloque/entidad"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage()));
             return;
         }
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos PDC."));
             return;
         }
 
@@ -59,13 +63,13 @@ public class Get implements SubcommandExecutor, TabCompletable {
         if (args.length >= 2) {
             String keyString = args[1];
             if (!ValidationUtils.isValidKey(keyString)) {
-                sender.sendMessage("§cClave inválida. Use solo letras, números, guiones y puntos.");
+                sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
                 return;
             }
 
             NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
             if (key == null) {
-                sender.sendMessage("§cFormato de clave inválido. Use 'namespace:key' o solo 'key'.");
+                sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
                 return;
             }
 
@@ -81,20 +85,20 @@ public class Get implements SubcommandExecutor, TabCompletable {
      */
     private void displaySingleValue(CommandSender sender, PersistentDataContainer container, NamespacedKey key, String targetDesc) {
         if (!container.has(key)) {
-            sender.sendMessage("§cLa clave '" + key + "' no existe en " + targetDesc + ".");
+            sender.sendMessage("<red>La clave '" + key + "' no existe en " + targetDesc + ".");
             return;
         }
 
         // Intentar obtener el valor con diferentes tipos
         Object value = getValueFromContainer(container, key);
         if (value != null) {
-            sender.sendMessage("§a=== PDC Value ====");
-            sender.sendMessage("§7Target: §f" + targetDesc);
-            sender.sendMessage("§7Key: §f" + key);
-            sender.sendMessage("§7Type: §f" + value.getClass().getSimpleName());
-            sender.sendMessage("§7Value: §f" + value);
+            sender.sendMessage("<green>=== PDC Value ====");
+            sender.sendMessage("<gray>Target: <white>" + targetDesc);
+            sender.sendMessage("<gray>Key: <white>" + key);
+            sender.sendMessage("<gray>Type: <white>" + value.getClass().getSimpleName());
+            sender.sendMessage("<gray>Value: <white>" + value);
         } else {
-            sender.sendMessage("§cNo se pudo obtener el valor para la clave '" + key + "'.");
+            sender.sendMessage("<red>No se pudo obtener el valor para la clave '" + key + "'.");
         }
     }
 
@@ -105,13 +109,13 @@ public class Get implements SubcommandExecutor, TabCompletable {
         Set<NamespacedKey> keys = container.getKeys();
         
         if (keys.isEmpty()) {
-            sender.sendMessage("§7" + targetDesc + " no tiene datos PDC almacenados.");
+            sender.sendMessage("<gray>" + targetDesc + " no tiene datos PDC almacenados.");
             return;
         }
 
-        sender.sendMessage("§a=== PDC Data ====");
-        sender.sendMessage("§7Target: §f" + targetDesc);
-        sender.sendMessage("§7Total keys: §f" + keys.size());
+        sender.sendMessage("<green>=== PDC Data ====");
+        sender.sendMessage("<gray>Target: <white>" + targetDesc);
+        sender.sendMessage("<gray>Total keys: <white>" + keys.size());
         sender.sendMessage("");
 
         for (NamespacedKey key : keys) {
@@ -125,7 +129,7 @@ public class Get implements SubcommandExecutor, TabCompletable {
                     displayValue = displayValue.substring(0, 47) + "...";
                 }
                 
-                sender.sendMessage("§7• §f" + key + " §7(" + type + "): §f" + displayValue);
+                sender.sendMessage("<gray>• <white>" + key + " <gray>(" + type + "): <white>" + displayValue);
             }
         }
     }

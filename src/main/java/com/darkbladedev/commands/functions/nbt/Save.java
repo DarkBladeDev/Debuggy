@@ -11,6 +11,7 @@ import java.util.Map;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
 import com.darkbladedev.utils.TargetResolver;
@@ -90,20 +91,20 @@ public class Save implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "save")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.");
             return;
         }
 
         // Validar argumentos
         if (args.length < 2) {
-            sender.sendMessage("§cUso: /nbt save <target> <filename> [key] [--overwrite]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /nbt save @hand backup §8- Guarda todos los datos NBT");
-            sender.sendMessage("§7  /nbt save @hand custom display §8- Guarda solo la clave 'display'");
-            sender.sendMessage("§7  /nbt save slot:0 template --overwrite §8- Sobrescribe archivo existente");
+            sender.sendMessage(plugin.getPrefix() + " <red>Uso: /nbt save <target> <filename> [key] [--overwrite]");
+            sender.sendMessage("<gray>Ejemplos:");
+            sender.sendMessage("<gray>  /nbt save @hand backup <dark_gray>- Guarda todos los datos NBT");
+            sender.sendMessage("<gray>  /nbt save @hand custom display <dark_gray>- Guarda solo la clave 'display'");
+            sender.sendMessage("<gray>  /nbt save slot:0 template --overwrite <dark_gray>- Sobrescribe archivo existente");
             return;
         }
 
@@ -118,34 +119,34 @@ public class Save implements SubcommandExecutor, TabCompletable {
 
         // Validar nombre de archivo
         if (!isValidFilename(filename)) {
-            sender.sendMessage("§cNombre de archivo inválido. Solo se permiten letras, números, guiones y guiones bajos.");
+            sender.sendMessage(plugin.getPrefix() + " <red>Nombre de archivo inválido. Solo se permiten letras, números, guiones y guiones bajos.");
             return;
         }
 
         // Resolver target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§cError en target: " + targetResult.getErrorMessage());
+            sender.sendMessage(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage());
             return;
         }
 
         // Verificar que el target es un ItemStack
         if (!(targetResult.getTarget() instanceof ItemStack)) {
-            sender.sendMessage("§cEl target debe ser un item válido.");
+            sender.sendMessage(plugin.getPrefix() + " <red>El target debe ser un item válido.");
             return;
         }
 
         ItemStack item = (ItemStack) targetResult.getTarget();
         if (item == null || item.getType().isAir()) {
-            sender.sendMessage("§cNo hay item en " + targetResult.getDescription() + ".");
+            sender.sendMessage(plugin.getPrefix() + " <red>No hay item en " + targetResult.getDescription() + ".");
             return;
         }
 
         // Verificar archivo existente
         File saveFile = new File(NBT_SAVES_DIR, filename + ".json");
         if (saveFile.exists() && !overwrite) {
-            sender.sendMessage("§c⚠ El archivo '" + filename + ".json' ya existe.");
-            sender.sendMessage("§7Usa --overwrite para sobrescribir o elige otro nombre.");
+            sender.sendMessage(plugin.getPrefix() + " <red>⚠ El archivo '" + filename + ".json' ya existe.");
+            sender.sendMessage("<gray>Usa --overwrite para sobrescribir o elige otro nombre.");
             return;
         }
 
@@ -177,9 +178,9 @@ public class Save implements SubcommandExecutor, TabCompletable {
 
             if (nbtData == null || nbtData.isEmpty()) {
                 if (specificKey != null) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' no existe en " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<red>La clave '" + specificKey + "' no existe en " + targetResult.getDescription() + ".");
                 } else {
-                    sender.sendMessage("§cNo hay datos NBT en " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<red>No hay datos NBT en " + targetResult.getDescription() + ".");
                 }
                 return;
             }
@@ -198,33 +199,33 @@ public class Save implements SubcommandExecutor, TabCompletable {
             }
 
             // Confirmar la operación
-            sender.sendMessage("§a✓ Datos NBT guardados exitosamente:");
-            sender.sendMessage("§7Archivo: §f" + filename + ".json");
-            sender.sendMessage("§7Origen: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Claves guardadas: §f" + nbtData.size());
+            sender.sendMessage("<green>✓ Datos NBT guardados exitosamente:");
+            sender.sendMessage("<gray>Archivo: <white>" + filename + ".json");
+            sender.sendMessage("<gray>Origen: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Claves guardadas: <white>" + nbtData.size());
             
             if (specificKey != null) {
-                sender.sendMessage("§7Clave específica: §f" + specificKey);
+                sender.sendMessage("<gray>Clave específica: <white>" + specificKey);
             }
 
             // Mostrar algunas de las claves guardadas
             if (nbtData.size() <= 5) {
-                sender.sendMessage("§7Claves guardadas:");
+                sender.sendMessage("<gray>Claves guardadas:");
                 for (Map.Entry<String, Object> entry : nbtData.entrySet()) {
                     String value = entry.getValue().toString();
                     if (value.length() > 30) {
                         value = value.substring(0, 27) + "...";
                     }
-                    sender.sendMessage("§7  • §f" + entry.getKey() + "§7: §f" + value);
+                    sender.sendMessage("<gray>  • <white>" + entry.getKey() + "<gray>: <white>" + value);
                 }
             }
 
-            sender.sendMessage("§7Ruta completa: §f" + saveFile.getAbsolutePath());
+            sender.sendMessage("<gray>Ruta completa: <white>" + saveFile.getAbsolutePath());
 
         } catch (IOException e) {
-            sender.sendMessage("§cError al guardar archivo: " + e.getMessage());
+            sender.sendMessage("<red>Error al guardar archivo: " + e.getMessage());
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar datos NBT: " + e.getMessage());
+            sender.sendMessage("<red>Error al procesar datos NBT: " + e.getMessage());
         }
     }
 

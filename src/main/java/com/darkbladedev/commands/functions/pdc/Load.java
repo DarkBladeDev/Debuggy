@@ -2,7 +2,6 @@ package com.darkbladedev.commands.functions.pdc;
 
 import java.io.File;
 import java.io.FileReader;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -10,14 +9,16 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandSender;
 import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
-
+import org.bukkit.persistence.PersistentDataHolder;
 import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.FileManager;
+import com.darkbladedev.utils.MM;
+import com.darkbladedev.utils.PDCUtils;
 import com.darkbladedev.utils.TargetResolver;
+import com.darkbladedev.utils.TargetResolver.TargetResult;
 import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -74,20 +75,19 @@ public class Load implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!sender.hasPermission("debuggy.pdc.load")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.load")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos
+        // Verificar argumentos mínimos
         if (args.length < 2) {
-            sender.sendMessage("§cUso: /pdc load <filename> <target> [key] [--overwrite]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /pdc load player_backup @s §8- Carga todos los datos");
-            sender.sendMessage("§7  /pdc load block_data @looking_at my_plugin:data §8- Carga una clave específica");
-            sender.sendMessage("§7  /pdc load backup @p --overwrite §8- Sobrescribe datos existentes");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc load <filename> <target> [key]"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc load player_data @s <dark_gray>- Carga todos los datos guardados"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc load item_data @looking_at my_plugin:data <dark_gray>- Carga una clave específica"));
             return;
         }
 
@@ -105,240 +105,104 @@ public class Load implements SubcommandExecutor, TabCompletable {
             }
         }
 
-        // Verificar que el archivo existe
-        File saveFile = new File(SAVE_DIRECTORY, filename + ".json");
-        if (!saveFile.exists()) {
-            sender.sendMessage("§cEl archivo '" + filename + ".json' no existe.");
-            sender.sendMessage("§7Archivos disponibles:");
-            List<String> savedFiles = Save.getSavedFiles();
-            if (savedFiles.isEmpty()) {
-                sender.sendMessage("§7  (ninguno)");
-            } else {
-                for (String file : savedFiles) {
-                    sender.sendMessage("§7  - " + file);
-                }
-            }
+        // Verificar si el archivo existe
+        Map<NamespacedKey, Object> savedData = FileManager.loadData(filename);
+        if (savedData == null) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El archivo '" + filename + ".json' no existe o no se pudo cargar."));
+            return;
+        }
+
+        if (savedData.isEmpty()) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El archivo '" + filename + ".json' está vacío."));
             return;
         }
 
         // Resolver target
-        TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
+        TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§cError en target: " + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage()));
             return;
         }
 
-        // Obtener container
-        PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
-        if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+        // Verificar que el target pueda almacenar PDC
+        PersistentDataHolder targetHolder = targetResult.getTarget();
+        if (targetHolder == null) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El target no puede almacenar datos PDC."));
             return;
         }
+
+        PersistentDataContainer container = targetHolder.getPersistentDataContainer();
 
         try {
-            // Leer archivo
-            JsonObject saveData;
-            try (FileReader reader = new FileReader(saveFile)) {
-                saveData = JsonParser.parseReader(reader).getAsJsonObject();
-            }
-
-            // Verificar estructura del archivo
-            if (!saveData.has("data")) {
-                sender.sendMessage("§cEl archivo no tiene el formato correcto (falta 'data').");
-                return;
-            }
-
-            JsonObject data = saveData.getAsJsonObject("data");
             int loadedKeys = 0;
             int skippedKeys = 0;
 
             if (specificKey != null) {
                 // Cargar clave específica
-                if (!data.has(specificKey)) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' no existe en el archivo.");
-                    sender.sendMessage("§7Claves disponibles:");
-                    for (String key : data.keySet()) {
-                        sender.sendMessage("§7  - " + key);
-                    }
+                NamespacedKey key = NamespacedKey.fromString(specificKey);
+                if (key == null) {
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Clave inválida: " + specificKey));
                     return;
                 }
 
-                NamespacedKey key = NamespacedKey.fromString(specificKey);
-                if (key == null) {
-                    sender.sendMessage("§cClave inválida: " + specificKey);
+                if (!savedData.containsKey(key)) {
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no existe en el archivo."));
+                    sender.sendMessage(MM.toComponent("<gray>Claves disponibles:"));
+                    for (NamespacedKey availableKey : savedData.keySet()) {
+                        sender.sendMessage(MM.toComponent("<gray>  - " + availableKey.toString()));
+                    }
                     return;
                 }
 
                 // Verificar si ya existe y no se permite sobrescribir
                 if (container.has(key) && !overwrite) {
-                    sender.sendMessage("§c⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + ".");
-                    sender.sendMessage("§7Usa --overwrite para sobrescribir o especifica otra clave.");
+                    sender.sendMessage(MM.toComponent("<red>⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + "."));
+                    sender.sendMessage(MM.toComponent("<gray>Usa --overwrite para sobrescribir o especifica otra clave."));
                     return;
                 }
 
-                JsonElement valueElement = data.get(specificKey);
-                if (setValue(container, key, valueElement)) {
+                Object value = savedData.get(key);
+                if (PDCUtils.setValue(container, key, value)) {
                     loadedKeys = 1;
                 } else {
-                    sender.sendMessage("§cError al cargar la clave '" + specificKey + "'.");
+                    sender.sendMessage(MM.toComponent("<red>Error al cargar la clave '" + specificKey + "'."));
                     return;
                 }
             } else {
                 // Cargar todas las claves
-                for (Map.Entry<String, JsonElement> entry : data.entrySet()) {
-                    String keyString = entry.getKey();
-                    NamespacedKey key = NamespacedKey.fromString(keyString);
+                for (Map.Entry<NamespacedKey, Object> entry : savedData.entrySet()) {
+                    NamespacedKey key = entry.getKey();
                     
-                    if (key == null) {
-                        sender.sendMessage("§7⚠ Saltando clave inválida: " + keyString);
-                        skippedKeys++;
-                        continue;
-                    }
-
                     // Verificar si ya existe y no se permite sobrescribir
                     if (container.has(key) && !overwrite) {
-                        sender.sendMessage("§7⚠ Saltando clave existente: " + keyString + " (usa --overwrite para sobrescribir)");
+                        sender.sendMessage(MM.toComponent("<gray>⚠ Saltando clave existente: " + key.toString() + " (usa --overwrite para sobrescribir)"));
                         skippedKeys++;
                         continue;
                     }
 
-                    if (setValue(container, key, entry.getValue())) {
+                    if (PDCUtils.setValue(container, key, entry.getValue())) {
                         loadedKeys++;
                     } else {
-                        sender.sendMessage("§7⚠ Error al cargar clave: " + keyString);
+                        sender.sendMessage(MM.toComponent("<gray>⚠ Error al cargar clave: " + key.toString()));
                         skippedKeys++;
                     }
                 }
             }
 
-            // Mostrar información del archivo si está disponible
-            if (saveData.has("metadata")) {
-                JsonObject metadata = saveData.getAsJsonObject("metadata");
-                sender.sendMessage("§a✓ Datos PDC cargados exitosamente:");
-                sender.sendMessage("§7Archivo: §f" + filename + ".json");
-                sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-                sender.sendMessage("§7Claves cargadas: §f" + loadedKeys);
-                if (skippedKeys > 0) {
-                    sender.sendMessage("§7Claves saltadas: §f" + skippedKeys);
-                }
-                
-                if (metadata.has("saved_by")) {
-                    sender.sendMessage("§7Guardado por: §f" + metadata.get("saved_by").getAsString());
-                }
-                if (metadata.has("saved_at")) {
-                    long timestamp = metadata.get("saved_at").getAsLong();
-                    sender.sendMessage("§7Fecha: §f" + new java.util.Date(timestamp));
-                }
-            } else {
-                sender.sendMessage("§a✓ Datos cargados: " + loadedKeys + " claves");
-                if (skippedKeys > 0) {
-                    sender.sendMessage("§7Claves saltadas: " + skippedKeys);
-                }
+            // Mostrar resultado
+            sender.sendMessage(MM.toComponent("<green>✓ Datos PDC cargados exitosamente:"));
+            sender.sendMessage(MM.toComponent("<gray>Archivo: <white>" + filename + ".json"));
+            sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
+            sender.sendMessage(MM.toComponent("<gray>Claves cargadas: <white>" + loadedKeys));
+            if (skippedKeys > 0) {
+                sender.sendMessage(MM.toComponent("<gray>Claves saltadas: <white>" + skippedKeys));
             }
 
-        } catch (IOException e) {
-            sender.sendMessage("§cError al leer el archivo: " + e.getMessage());
-            Main.getInstance().getLogger().severe("Error al cargar PDC: " + e.getMessage());
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar datos PDC: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al cargar datos PDC: " + e.getMessage()));
             Main.getInstance().getLogger().warning("Error en PDC Load: " + e.getMessage());
         }
     }
 
-    /**
-     * Establece un valor en el container desde un JsonElement
-     */
-    private boolean setValue(PersistentDataContainer container, NamespacedKey key, JsonElement valueElement) {
-        try {
-            if (valueElement.isJsonPrimitive()) {
-                if (valueElement.getAsJsonPrimitive().isString()) {
-                    container.set(key, PersistentDataType.STRING, valueElement.getAsString());
-                    return true;
-                } else if (valueElement.getAsJsonPrimitive().isNumber()) {
-                    Number number = valueElement.getAsNumber();
-                    
-                    // Intentar determinar el tipo de número
-                    if (number instanceof Integer || (number.doubleValue() == number.intValue() && number.doubleValue() >= Integer.MIN_VALUE && number.doubleValue() <= Integer.MAX_VALUE)) {
-                        container.set(key, PersistentDataType.INTEGER, number.intValue());
-                    } else if (number instanceof Long || (number.doubleValue() == number.longValue() && number.doubleValue() >= Long.MIN_VALUE && number.doubleValue() <= Long.MAX_VALUE)) {
-                        container.set(key, PersistentDataType.LONG, number.longValue());
-                    } else if (number instanceof Float) {
-                        container.set(key, PersistentDataType.FLOAT, number.floatValue());
-                    } else {
-                        container.set(key, PersistentDataType.DOUBLE, number.doubleValue());
-                    }
-                    return true;
-                } else if (valueElement.getAsJsonPrimitive().isBoolean()) {
-                    // Guardar booleanos como byte (0 o 1)
-                    container.set(key, PersistentDataType.BYTE, (byte) (valueElement.getAsBoolean() ? 1 : 0));
-                    return true;
-                }
-            } else if (valueElement.isJsonArray()) {
-                // Manejar arrays
-                List<JsonElement> list = new ArrayList<>();
-                valueElement.getAsJsonArray().forEach(list::add);
-                
-                if (!list.isEmpty()) {
-                    JsonElement first = list.get(0);
-                    if (first.isJsonPrimitive() && first.getAsJsonPrimitive().isNumber()) {
-                        // Determinar tipo de array
-                        boolean allIntegers = true;
-                        boolean allLongs = true;
-                        boolean allBytes = true;
-                        
-                        for (JsonElement element : list) {
-                            if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-                                allIntegers = allLongs = allBytes = false;
-                                break;
-                            }
-                            
-                            Number num = element.getAsNumber();
-                            if (num.doubleValue() != num.intValue()) {
-                                allIntegers = allLongs = allBytes = false;
-                            } else if (num.intValue() < Byte.MIN_VALUE || num.intValue() > Byte.MAX_VALUE) {
-                                allBytes = false;
-                            } else if (num.longValue() < Integer.MIN_VALUE || num.longValue() > Integer.MAX_VALUE) {
-                                // Mantener como long
-                            }
-                        }
-                        
-                        if (allBytes) {
-                            byte[] array = new byte[list.size()];
-                            for (int i = 0; i < list.size(); i++) {
-                                array[i] = list.get(i).getAsByte();
-                            }
-                            container.set(key, PersistentDataType.BYTE_ARRAY, array);
-                            return true;
-                        } else if (allIntegers) {
-                            int[] array = new int[list.size()];
-                            for (int i = 0; i < list.size(); i++) {
-                                array[i] = list.get(i).getAsInt();
-                            }
-                            container.set(key, PersistentDataType.INTEGER_ARRAY, array);
-                            return true;
-                        } else if (allLongs) {
-                            long[] array = new long[list.size()];
-                            for (int i = 0; i < list.size(); i++) {
-                                array[i] = list.get(i).getAsLong();
-                            }
-                            container.set(key, PersistentDataType.LONG_ARRAY, array);
-                            return true;
-                        }
-                    }
-                }
-                
-                // Si no se puede determinar el tipo, convertir a string
-                container.set(key, PersistentDataType.STRING, valueElement.toString());
-                return true;
-            } else {
-                // Para objetos JSON, convertir a string
-                container.set(key, PersistentDataType.STRING, valueElement.toString());
-                return true;
-            }
-        } catch (Exception e) {
-            Main.getInstance().getLogger().warning("Error al establecer valor PDC para clave " + key + ": " + e.getMessage());
-        }
-        
-        return false;
-    }
+
 }

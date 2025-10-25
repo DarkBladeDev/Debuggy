@@ -1,12 +1,15 @@
 package com.darkbladedev.commands;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.nodes.*;
+import com.darkbladedev.utils.MM;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -31,8 +34,22 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        // Verificar permisos básicos
+        if (!sender.hasPermission("heartless.use")) {
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <red>No tienes permisos para usar este plugin."));
+            return true;
+        }
+
+        // Mostrar ayuda si no hay argumentos
+        if (args.length == 0) {
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <gray>Uso: /" + label + " <group> <action> [args...]"));
+            sender.sendMessage(MM.toComponent("<gray>Grupos disponibles: <white>pdc<gray>, <white>nbt<gray>, <white>commons"));
+            sender.sendMessage(MM.toComponent("<gray>Usa /" + label + " <group> para ver comandos específicos"));
+            return true;
+        }
+
         if (args.length < 2) {
-            sender.sendMessage("Use: /" + label + " <group> <action> [args...]");
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <gray>Uso: /" + label + " <group> <action> [args...]"));
             return true;
         }
 
@@ -41,21 +58,25 @@ public class CommandHandler implements CommandExecutor, TabCompleter {
 
         CommandFunction function = commands.get(group);
         if (function == null) {
-            sender.sendMessage("Unknown command: " + group);
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <red>Comando desconocido: " + group));
             return true;
         }
 
         SubcommandExecutor executor = function.getSubcommands().get(action);
         if (executor == null) {
-            sender.sendMessage("Unknown action: " + action);
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <red>Acción desconocida: " + action));
             return true;
         }
 
-        // Pasa los args a partir del índice 2
-        String[] remainingArgs = new String[args.length - 2];
-        System.arraycopy(args, 2, remainingArgs, 0, remainingArgs.length);
+        // Ejecutar el comando
+        try {
+            executor.execute(sender, Arrays.copyOfRange(args, 2, args.length), Main.getInstance());
+        } catch (Exception e) {
+            sender.sendMessage(MM.toComponent(Main.getInstance().getPrefix() + " <red>Error al ejecutar comando: " + e.getMessage()));
+            Main.getInstance().getLogger().severe("Error ejecutando comando " + group + " " + action + ": " + e.getMessage());
+            e.printStackTrace();
+        }
 
-        executor.execute(sender, remainingArgs);
         return true;
     }
 

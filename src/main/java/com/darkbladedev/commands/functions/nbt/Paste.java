@@ -7,8 +7,10 @@ import java.util.Map;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 
@@ -48,26 +50,26 @@ public class Paste implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "paste")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.");
             return;
         }
 
         // Validar argumentos
         if (args.length < 1) {
-            sender.sendMessage("§cUso: /nbt paste <target> [key] [--overwrite]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /nbt paste @hand §8- Pega todos los datos NBT copiados");
-            sender.sendMessage("§7  /nbt paste @hand display §8- Pega solo la clave 'display'");
-            sender.sendMessage("§7  /nbt paste slot:0 --overwrite §8- Sobrescribe datos existentes");
+            sender.sendMessage(plugin.getPrefix() + " <red>Uso: /nbt paste <target> [key] [--overwrite]");
+            sender.sendMessage("<gray>Ejemplos:");
+            sender.sendMessage("<gray>  /nbt paste @hand <dark_gray>- Pega todos los datos NBT copiados");
+            sender.sendMessage("<gray>  /nbt paste @hand display <dark_gray>- Pega solo la clave 'display'");
+            sender.sendMessage("<gray>  /nbt paste slot:0 --overwrite <dark_gray>- Sobrescribe datos existentes");
             return;
         }
 
         // Verificar que hay datos copiados
         if (!Copy.hasCopiedData(sender.getName())) {
-            sender.sendMessage("§cNo tienes datos NBT copiados. Usa /nbt copy primero.");
+            sender.sendMessage(plugin.getPrefix() + " <red>No tienes datos NBT copiados. Usa /nbt copy primero.");
             return;
         }
 
@@ -86,26 +88,26 @@ public class Paste implements SubcommandExecutor, TabCompletable {
         // Resolver target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§cError en target: " + targetResult.getErrorMessage());
+            sender.sendMessage(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage());
             return;
         }
 
         // Verificar que el target es un ItemStack
         if (!(targetResult.getTarget() instanceof ItemStack)) {
-            sender.sendMessage("§cEl target debe ser un item válido.");
+            sender.sendMessage(plugin.getPrefix() + " <red>El target debe ser un item válido.");
             return;
         }
 
         ItemStack item = (ItemStack) targetResult.getTarget();
         if (item == null || item.getType().isAir()) {
-            sender.sendMessage("§cNo hay item en " + targetResult.getDescription() + ".");
+            sender.sendMessage(plugin.getPrefix() + " <red>No hay item en " + targetResult.getDescription() + ".");
             return;
         }
 
         // Obtener datos copiados
         Map<String, Object> copiedData = Copy.getCopiedData(sender.getName());
         if (copiedData == null || copiedData.isEmpty()) {
-            sender.sendMessage("§cNo hay datos NBT copiados disponibles.");
+            sender.sendMessage(plugin.getPrefix() + " <red>No hay datos NBT copiados disponibles.");
             return;
         }
 
@@ -116,10 +118,10 @@ public class Paste implements SubcommandExecutor, TabCompletable {
             if (specificKey != null) {
                 // Pegar clave específica
                 if (!copiedData.containsKey(specificKey)) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' no está en los datos copiados.");
-                    sender.sendMessage("§7Claves disponibles:");
+                    sender.sendMessage("<red>La clave '" + specificKey + "' no está en los datos copiados.");
+                    sender.sendMessage("<gray>Claves disponibles:");
                     for (String key : copiedData.keySet()) {
-                        sender.sendMessage("§7  - " + key);
+                        sender.sendMessage("<gray>  - " + key);
                     }
                     return;
                 }
@@ -135,8 +137,8 @@ public class Paste implements SubcommandExecutor, TabCompletable {
                 });
 
                 if (!success) {
-                    sender.sendMessage("§c⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + ".");
-                    sender.sendMessage("§7Usa --overwrite para sobrescribir o especifica otra clave.");
+                    sender.sendMessage("<red>⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<gray>Usa --overwrite para sobrescribir o especifica otra clave.");
                     return;
                 }
                 pastedKeys[0] = 1;
@@ -166,16 +168,16 @@ public class Paste implements SubcommandExecutor, TabCompletable {
             updateItemInInventory(sender, targetString, item);
 
             // Confirmar la operación
-            sender.sendMessage("§a✓ Datos NBT pegados exitosamente:");
-            sender.sendMessage("§7Destino: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Claves aplicadas: §f" + pastedKeys[0]);
+            sender.sendMessage("<green>✓ Datos NBT pegados exitosamente:");
+            sender.sendMessage("<gray>Destino: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Claves aplicadas: <white>" + pastedKeys[0]);
             if (skippedKeys[0] > 0) {
-                sender.sendMessage("§7Claves saltadas: §f" + skippedKeys[0] + " (usa --overwrite para sobrescribir)");
+                sender.sendMessage("<gray>Claves saltadas: <white>" + skippedKeys[0] + " (usa --overwrite para sobrescribir)");
             }
 
             // Mostrar algunas de las claves aplicadas
             if (pastedKeys[0] > 0 && pastedKeys[0] <= 5) {
-                sender.sendMessage("§7Claves aplicadas:");
+                sender.sendMessage("<gray>Claves aplicadas:");
                 int count = 0;
                 for (Map.Entry<String, Object> entry : copiedData.entrySet()) {
                     if (specificKey != null && !entry.getKey().equals(specificKey)) {
@@ -188,13 +190,13 @@ public class Paste implements SubcommandExecutor, TabCompletable {
                     if (value.length() > 30) {
                         value = value.substring(0, 27) + "...";
                     }
-                    sender.sendMessage("§7  • §f" + entry.getKey() + "§7: §f" + value);
+                    sender.sendMessage("<gray>  • <white>" + entry.getKey() + "<gray>: <white>" + value);
                     count++;
                 }
             }
 
         } catch (Exception e) {
-            sender.sendMessage("§cError al aplicar datos NBT: " + e.getMessage());
+            sender.sendMessage("<red>Error al aplicar datos NBT: " + e.getMessage());
         }
     }
 

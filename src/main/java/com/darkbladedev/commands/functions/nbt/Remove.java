@@ -1,5 +1,6 @@
 package com.darkbladedev.commands.functions.nbt;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
 import com.darkbladedev.utils.TargetResolver;
@@ -31,30 +32,38 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "remove")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.");
             return;
         }
 
+        // Verificar argumentos
+        if (args.length < 3) {
+            sender.sendMessage(plugin.getPrefix() + " <red>Uso: /nbt remove <target> <path>");
+            sender.sendMessage(plugin.getPrefix() + " <gray>Ejemplos:");
+            sender.sendMessage(plugin.getPrefix() + " <gray>  /nbt remove @s CustomName");
+            sender.sendMessage(plugin.getPrefix() + " <gray>  /nbt remove hand display.Name");
+            return;
+        }
         // Validar argumentos mínimos
         if (!ValidationUtils.validateArgsLength(args, 2)) {
-            sender.sendMessage("§cUso: /nbt remove <target> <path>");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
+            sender.sendMessage("<red>Uso: /nbt remove <target> <path>");
+            sender.sendMessage("<gray>Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage("<red>" + targetResult.getErrorMessage());
             return;
         }
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos NBT.");
+            sender.sendMessage("<red>El target especificado no puede almacenar datos NBT.");
             return;
         }
 
@@ -62,7 +71,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
 
         // Validar el path NBT
         if (!isValidNBTPath(path)) {
-            sender.sendMessage("§cPath NBT inválido. Use solo letras, números, puntos y guiones bajos.");
+            sender.sendMessage("<red>Path NBT inválido. Use solo letras, números, puntos y guiones bajos.");
             return;
         }
 
@@ -70,13 +79,13 @@ public class Remove implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage("§cNo se pudo acceder a los datos NBT del target.");
+                sender.sendMessage("<red>No se pudo acceder a los datos NBT del target.");
                 return;
             }
 
             // Verificar si el path existe
             if (!nbtCompound.hasTag(path)) {
-                sender.sendMessage("§cEl path '" + path + "' no existe en " + targetResult.getDescription() + ".");
+                sender.sendMessage("<red>El path '" + path + "' no existe en " + targetResult.getDescription() + ".");
                 return;
             }
 
@@ -86,15 +95,15 @@ public class Remove implements SubcommandExecutor, TabCompletable {
             // Remover el tag
             nbtCompound.removeKey(path);
             
-            sender.sendMessage("§a✓ Tag NBT removido correctamente:");
-            sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-            sender.sendMessage("§7Path: §f" + path);
+            sender.sendMessage("<green>✓ Tag NBT removido correctamente:");
+            sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Path: <white>" + path);
             if (oldValue != null) {
-                sender.sendMessage("§7Valor anterior: §f" + oldValue);
+                sender.sendMessage("<gray>Valor anterior: <white>" + oldValue);
             }
             
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar NBT: " + e.getMessage());
+            sender.sendMessage("<red>Error al procesar NBT: " + e.getMessage());
         }
     }
 

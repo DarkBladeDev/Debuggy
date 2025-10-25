@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.nbt;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import de.tr7zw.changeme.nbtapi.NBTCompound;
@@ -30,31 +32,39 @@ public class Clear implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "clear")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
             return;
         }
 
+        // Verificar argumentos
+        if (args.length < 2) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Uso: /nbt clear <target> [confirm]</red>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Ejemplos:</gray>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>  /nbt clear @s</gray>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>  /nbt clear hand confirm</gray>"));
+            return;
+        }
         // Validar argumentos mínimos
         if (!ValidationUtils.validateArgsLength(args, 1)) {
-            sender.sendMessage("§cUso: /nbt clear <target> [confirm]");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
-            sender.sendMessage("§7Usa 'confirm' como segundo argumento para confirmar la operación");
+            sender.sendMessage(MM.toComponent("<red>Uso: /nbt clear <target> [confirm]</red>"));
+            sender.sendMessage(MM.toComponent("<gray>Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>Usa 'confirm' como segundo argumento para confirmar la operación</gray>"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage() + "</red>"));
             return;
         }
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos NBT.");
+            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos NBT.</red>"));
             return;
         }
 
@@ -62,7 +72,7 @@ public class Clear implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage("§cNo se pudo acceder a los datos NBT del target.");
+                sender.sendMessage("<red>No se pudo acceder a los datos NBT del target.");
                 return;
             }
 
@@ -70,7 +80,7 @@ public class Clear implements SubcommandExecutor, TabCompletable {
             Set<String> keys = nbtCompound.getKeys();
             
             if (keys.isEmpty()) {
-                sender.sendMessage("§7" + targetResult.getDescription() + " no tiene tags NBT para limpiar.");
+                sender.sendMessage(MM.toComponent("<gray>" + targetResult.getDescription() + " no tiene tags NBT para limpiar.</gray>"));
                 return;
             }
 
@@ -78,19 +88,19 @@ public class Clear implements SubcommandExecutor, TabCompletable {
             boolean confirmed = args.length >= 2 && "confirm".equalsIgnoreCase(args[1]);
             
             if (!confirmed) {
-                sender.sendMessage("§e⚠ Advertencia: Esta operación eliminará TODOS los tags NBT de " + targetResult.getDescription() + ".");
-                sender.sendMessage("§7Tags a eliminar: §f" + keys.size());
-                sender.sendMessage("§7Para confirmar, usa: §f/nbt clear " + args[0] + " confirm");
+                sender.sendMessage(MM.toComponent("<yellow>⚠ Advertencia: Esta operación eliminará TODOS los tags NBT de " + targetResult.getDescription() + ".</yellow>"));
+                sender.sendMessage(MM.toComponent("<gray>Tags a eliminar: <white>" + keys.size() + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Para confirmar, usa: <white>/nbt clear " + args[0] + " confirm</white></gray>"));
                 
                 // Mostrar algunos tags como ejemplo
-                sender.sendMessage("§7Ejemplos de tags que se eliminarán:");
+                sender.sendMessage(MM.toComponent("<gray>Ejemplos de tags que se eliminarán:</gray>"));
                 int count = 0;
                 for (String key : keys) {
                     if (count >= 5) {
-                        sender.sendMessage("§7  ... y " + (keys.size() - 5) + " más");
+                        sender.sendMessage(MM.toComponent("<gray>  ... y " + (keys.size() - 5) + " más</gray>"));
                         break;
                     }
-                    sender.sendMessage("§7  • " + key);
+                    sender.sendMessage(MM.toComponent("<gray>  • " + key + "</gray>"));
                     count++;
                 }
                 return;
@@ -110,19 +120,19 @@ public class Clear implements SubcommandExecutor, TabCompletable {
             }
             
             if (clearedCount > 0) {
-                sender.sendMessage("§a✓ Tags NBT limpiados correctamente:");
-                sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-                sender.sendMessage("§7Tags eliminados: §f" + clearedCount + "§7/§f" + keys.size());
+                sender.sendMessage(MM.toComponent("<green>✓ Tags NBT limpiados correctamente:</green>"));
+                sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription() + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Tags eliminados: <white>" + clearedCount + "</white><gray>/</gray><white>" + keys.size() + "</white></gray>"));
                 
                 if (clearedCount < keys.size()) {
-                    sender.sendMessage("§e⚠ Algunos tags no pudieron ser eliminados.");
+                    sender.sendMessage(MM.toComponent("<yellow>⚠ Algunos tags no pudieron ser eliminados.</yellow>"));
                 }
             } else {
-                sender.sendMessage("§cNo se pudieron eliminar los tags NBT.");
+                sender.sendMessage(MM.toComponent("<red>No se pudieron eliminar los tags NBT.</red>"));
             }
             
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar NBT: " + e.getMessage());
+            sender.sendMessage(MM.toComponent("<red>Error al procesar NBT: " + e.getMessage() + "</red>"));
         }
     }
 

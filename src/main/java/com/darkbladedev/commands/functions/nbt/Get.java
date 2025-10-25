@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
 import com.darkbladedev.utils.MM;
@@ -22,9 +23,9 @@ public class Get implements SubcommandExecutor, TabCompletable {
 
     @SuppressWarnings("unused")
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent("<red>Use: /nbt get <target> <tag>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Use: /nbt get <target> <tag>"));
             return;
         }
         String target = args[1];

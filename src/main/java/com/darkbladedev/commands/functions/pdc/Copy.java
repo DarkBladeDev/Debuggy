@@ -14,6 +14,7 @@ import org.bukkit.persistence.PersistentDataType;
 import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 
 /**
@@ -67,19 +68,19 @@ public class Copy implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!sender.hasPermission("debuggy.pdc.copy")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.copy")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos
+        // Verificar argumentos mínimos
         if (args.length < 2) {
-            sender.sendMessage("§cUso: /pdc copy <source_target> <destination_target> [key]");
-            sender.sendMessage("§7Ejemplos:");
-            sender.sendMessage("§7  /pdc copy @s @p §8- Copia todos los datos PDC de ti al jugador más cercano");
-            sender.sendMessage("§7  /pdc copy player:Steve @looking_at my_plugin:data §8- Copia una clave específica");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc copy <source_target> <destination_target> [key]"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc copy @s @p <dark_gray>- Copia todos los datos PDC de ti al jugador más cercano"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc copy player:Steve @looking_at my_plugin:data <dark_gray>- Copia una clave específica"));
             return;
         }
 
@@ -90,14 +91,14 @@ public class Copy implements SubcommandExecutor, TabCompletable {
         // Resolver source target
         TargetResolver.TargetResult sourceResult = TargetResolver.resolveTarget(sender, sourceTarget);
         if (!sourceResult.isSuccess()) {
-            sender.sendMessage("§cError en source target: " + sourceResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en source target: " + sourceResult.getErrorMessage()));
             return;
         }
 
         // Resolver destination target
         TargetResolver.TargetResult destResult = TargetResolver.resolveTarget(sender, destinationTarget);
         if (!destResult.isSuccess()) {
-            sender.sendMessage("§cError en destination target: " + destResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en destination target: " + destResult.getErrorMessage()));
             return;
         }
 
@@ -106,12 +107,12 @@ public class Copy implements SubcommandExecutor, TabCompletable {
         PersistentDataContainer destContainer = destResult.getTarget().getPersistentDataContainer();
 
         if (sourceContainer == null) {
-            sender.sendMessage("§cEl source target no puede almacenar datos PDC.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El source target no puede almacenar datos PDC."));
             return;
         }
 
         if (destContainer == null) {
-            sender.sendMessage("§cEl destination target no puede almacenar datos PDC.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El destination target no puede almacenar datos PDC."));
             return;
         }
 
@@ -122,12 +123,12 @@ public class Copy implements SubcommandExecutor, TabCompletable {
                 // Copiar clave específica
                 NamespacedKey key = NamespacedKey.fromString(specificKey);
                 if (key == null) {
-                    sender.sendMessage("§cClave inválida: " + specificKey);
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Clave inválida: " + specificKey));
                     return;
                 }
 
                 if (!sourceContainer.has(key)) {
-                    sender.sendMessage("§cLa clave '" + specificKey + "' no existe en " + sourceResult.getDescription() + ".");
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no existe en " + sourceResult.getDescription() + "."));
                     return;
                 }
 
@@ -135,7 +136,7 @@ public class Copy implements SubcommandExecutor, TabCompletable {
                 if (copyValue(sourceContainer, destContainer, key)) {
                     copiedKeys = 1;
                 } else {
-                    sender.sendMessage("§cError al copiar la clave '" + specificKey + "'.");
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al copiar la clave '" + specificKey + "'."));
                     return;
                 }
             } else {
@@ -143,7 +144,7 @@ public class Copy implements SubcommandExecutor, TabCompletable {
                 Set<NamespacedKey> keys = sourceContainer.getKeys();
                 
                 if (keys.isEmpty()) {
-                    sender.sendMessage("§7" + sourceResult.getDescription() + " no tiene datos PDC para copiar.");
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>" + sourceResult.getDescription() + " no tiene datos PDC para copiar."));
                     return;
                 }
 
@@ -176,14 +177,14 @@ public class Copy implements SubcommandExecutor, TabCompletable {
             copyCache.put(cacheKey, cachedData);
 
             // Confirmar la operación
-            sender.sendMessage("§a✓ Datos PDC copiados exitosamente:");
-            sender.sendMessage("§7Source: §f" + sourceResult.getDescription());
-            sender.sendMessage("§7Destination: §f" + destResult.getDescription());
-            sender.sendMessage("§7Claves copiadas: §f" + copiedKeys);
-            sender.sendMessage("§7Los datos también se guardaron en tu clipboard para usar con /pdc paste");
+            sender.sendMessage(MM.toComponent("<green>✓ Datos PDC copiados exitosamente:"));
+            sender.sendMessage(MM.toComponent("<gray>Source: <white>" + sourceResult.getDescription()));
+            sender.sendMessage(MM.toComponent("<gray>Destination: <white>" + destResult.getDescription()));
+            sender.sendMessage(MM.toComponent("<gray>Claves copiadas: <white>" + copiedKeys));
+            sender.sendMessage(MM.toComponent("<gray>Los datos también se guardaron en tu clipboard para usar con /pdc paste"));
 
         } catch (Exception e) {
-            sender.sendMessage("§cError al copiar datos PDC: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al copiar datos PDC: " + e.getMessage()));
             Main.getInstance().getLogger().warning("Error en PDC Copy: " + e.getMessage());
         }
     }

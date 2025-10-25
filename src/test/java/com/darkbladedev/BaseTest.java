@@ -10,7 +10,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mock;
@@ -31,7 +30,7 @@ public abstract class BaseTest {
     protected Server server;
     
     @Mock
-    protected JavaPlugin plugin;
+    protected Main plugin;
     
     @Mock
     protected Player player;

@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.pdc;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import org.bukkit.NamespacedKey;
@@ -26,49 +28,51 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
-        if (!ValidationUtils.hasPDCPermission(sender, "remove")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+        if (!sender.hasPermission("heartless.pdc.remove")) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
             return;
         }
 
-        // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 2)) {
-            sender.sendMessage("§cUso: /pdc remove <target> <key>");
-            sender.sendMessage("§7Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
+        // Verificar argumentos mínimos
+        if (args.length < 2) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc remove <target> <key>"));
+            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @s my_plugin:data <dark_gray>- Elimina una clave específica"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @looking_at custom:level <dark_gray>- Elimina datos del bloque/entidad"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage("<red>" + targetResult.getErrorMessage());
             return;
         }
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos PDC.");
+            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
             return;
         }
 
         // Validar y crear la clave
         String keyString = args[1];
         if (!ValidationUtils.isValidKey(keyString)) {
-            sender.sendMessage("§cClave inválida. Use solo letras, números, guiones y puntos.");
+            sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
             return;
         }
 
         NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
         if (key == null) {
-            sender.sendMessage("§cFormato de clave inválido. Use 'namespace:key' o solo 'key'.");
+            sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
             return;
         }
 
         // Verificar si la clave existe
         if (!container.has(key)) {
-            sender.sendMessage("§cLa clave '" + key + "' no existe en " + targetResult.getDescription() + ".");
+            sender.sendMessage("<red>La clave '" + key + "' no existe en " + targetResult.getDescription() + ".");
             return;
         }
 
@@ -81,11 +85,11 @@ public class Remove implements SubcommandExecutor, TabCompletable {
         container.remove(key);
 
         // Confirmar la eliminación
-        sender.sendMessage("§a✓ Clave removida exitosamente:");
-        sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-        sender.sendMessage("§7Key: §f" + key);
-        sender.sendMessage("§7Previous Type: §f" + oldType);
-        sender.sendMessage("§7Previous Value: §f" + (oldValueStr.length() > 50 ? oldValueStr.substring(0, 47) + "..." : oldValueStr));
+        sender.sendMessage("<green>✓ Clave removida exitosamente:");
+        sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
+        sender.sendMessage("<gray>Key: <white>" + key);
+        sender.sendMessage("<gray>Previous Type: <white>" + oldType);
+        sender.sendMessage("<gray>Previous Value: <white>" + (oldValueStr.length() > 50 ? oldValueStr.substring(0, 47) + "..." : oldValueStr));
     }
 
     /**

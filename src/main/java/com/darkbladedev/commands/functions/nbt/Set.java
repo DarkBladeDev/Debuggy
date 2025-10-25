@@ -1,7 +1,9 @@
 package com.darkbladedev.commands.functions.nbt;
 
+import com.darkbladedev.Main;
 import com.darkbladedev.commands.SubcommandExecutor;
 import com.darkbladedev.commands.TabCompletable;
+import com.darkbladedev.utils.MM;
 import com.darkbladedev.utils.TargetResolver;
 import com.darkbladedev.utils.ValidationUtils;
 import de.tr7zw.changeme.nbtapi.NBTCompound;
@@ -30,31 +32,29 @@ public class Set implements SubcommandExecutor, TabCompletable {
     }
 
     @Override
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "set")) {
-            sender.sendMessage("§cNo tienes permisos para usar este comando.");
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
             return;
         }
 
         // Validar argumentos mínimos
-        if (!ValidationUtils.validateArgsLength(args, 4)) {
-            sender.sendMessage("§cUso: /nbt set <target> <path> <type> <value>");
-            sender.sendMessage("§7Target: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, 'looking'");
-            sender.sendMessage("§7Types: string, int, long, double, float, boolean, byte, short");
+        if (args.length < 4) {
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /nbt set <target> <path> <type> <value></gray>"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("§c" + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage() + "</red>"));
             return;
         }
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage("§cEl target especificado no puede almacenar datos NBT.");
+            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos NBT.</red>"));
             return;
         }
 
@@ -64,7 +64,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
         // Validar el path NBT
         if (!isValidNBTPath(path)) {
-            sender.sendMessage("§cPath NBT inválido. Use solo letras, números, puntos y guiones bajos.");
+            sender.sendMessage(MM.toComponent("<red>Path NBT inválido. Use solo letras, números, puntos y guiones bajos.</red>"));
             return;
         }
 
@@ -72,7 +72,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage("§cNo se pudo acceder a los datos NBT del target.");
+                sender.sendMessage(MM.toComponent("<red>No se pudo acceder a los datos NBT del target.</red>"));
                 return;
             }
 
@@ -80,17 +80,17 @@ public class Set implements SubcommandExecutor, TabCompletable {
             boolean success = setNBTValue(nbtCompound, path, typeString, valueString);
             
             if (success) {
-                sender.sendMessage("§a✓ Valor NBT establecido correctamente:");
-                sender.sendMessage("§7Target: §f" + targetResult.getDescription());
-                sender.sendMessage("§7Path: §f" + path);
-                sender.sendMessage("§7Type: §f" + typeString);
-                sender.sendMessage("§7Value: §f" + valueString);
+                sender.sendMessage(MM.toComponent("<green>✓ Valor NBT establecido correctamente:</green>"));
+                sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription() + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Path: <white>" + path + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Type: <white>" + typeString + "</white></gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Value: <white>" + valueString + "</white></gray>"));
             } else {
-                sender.sendMessage("§cError al establecer el valor NBT. Verifique el tipo y valor.");
+                sender.sendMessage(MM.toComponent("<red>Error al establecer el valor NBT. Verifique el tipo y valor.</red>"));
             }
             
         } catch (Exception e) {
-            sender.sendMessage("§cError al procesar NBT: " + e.getMessage());
+            sender.sendMessage(MM.toComponent("<red>Error al procesar NBT: " + e.getMessage() + "</red>"));
         }
     }
 
