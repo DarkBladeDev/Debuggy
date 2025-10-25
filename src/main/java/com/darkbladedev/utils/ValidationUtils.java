@@ -4,60 +4,60 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
- * Utilidades para validación de permisos, argumentos y tipos de datos.
+ * Utilities for validation of permissions, arguments and data types.
  */
 public class ValidationUtils {
 
     /**
-     * Verifica si el sender tiene el permiso especificado.
+     * Checks if the sender has the specified permission.
      */
     public static boolean hasPermission(CommandSender sender, String permission) {
         return sender.hasPermission(permission) || sender.isOp();
     }
 
     /**
-     * Verifica si el sender tiene permiso para operaciones PDC.
+     * Checks if the sender has permission for PDC operations.
      */
     public static boolean hasPDCPermission(CommandSender sender, String operation) {
         return hasPermission(sender, "debuggy.pdc." + operation.toLowerCase());
     }
 
     /**
-     * Verifica si el sender tiene permiso para operaciones NBT.
+     * Checks if the sender has permission for NBT operations.
      */
     public static boolean hasNBTPermission(CommandSender sender, String operation) {
         return hasPermission(sender, "debuggy.nbt." + operation.toLowerCase());
     }
 
     /**
-     * Valida que los argumentos tengan la longitud mínima requerida.
+     * Validates that arguments have the required minimum length.
      */
     public static boolean validateArgsLength(String[] args, int minLength) {
         return args.length >= minLength;
     }
 
     /**
-     * Alias para validateArgsLength - usado por las pruebas unitarias.
+     * Alias for validateArgsLength - used by unit tests.
      */
     public static boolean hasMinimumArgs(String[] args, int minLength) {
         return validateArgsLength(args, minLength);
     }
 
     /**
-     * Valida que una clave sea válida (no nula, no vacía, formato correcto).
+     * Validates that a key is valid (not null, not empty, correct format).
      */
     public static boolean isValidKey(String key) {
         if (key == null || key.trim().isEmpty()) {
             return false;
         }
         
-        // Verificar que no contenga caracteres especiales problemáticos
-        // Permite letras, números, guiones bajos, puntos, guiones y dos puntos (para namespace:key)
+        // Check that it doesn't contain problematic special characters
+        // Allows letters, numbers, underscores, dots, hyphens and colons (for namespace:key)
         return key.matches("^[a-zA-Z0-9_.:/-]+$");
     }
 
     /**
-     * Intenta parsear un valor a un tipo específico de PersistentDataType.
+     * Attempts to parse a value to a specific PersistentDataType type.
      */
     public static Object parseValue(String value, String type) {
         try {
@@ -81,15 +81,15 @@ public class ValidationUtils {
                 case "short":
                     return Short.parseShort(value);
                 default:
-                    return value; // Por defecto, tratar como string
+                    return value; // By default, treat as string
             }
         } catch (NumberFormatException e) {
-            return null; // Valor inválido para el tipo especificado
+            return null; // Invalid value for the specified type
         }
     }
 
     /**
-     * Obtiene el PersistentDataType correspondiente a un tipo de dato.
+     * Gets the PersistentDataType corresponding to a data type.
      */
     @SuppressWarnings("unchecked")
     public static <T> PersistentDataType<T, T> getPersistentDataType(String type) {
@@ -118,7 +118,7 @@ public class ValidationUtils {
     }
 
     /**
-     * Valida coordenadas en formato "x,y,z" o "x,y,z,world".
+     * Validates coordinates in format "x,y,z" or "x,y,z,world".
      */
     public static boolean isValidCoordinates(String coords) {
         if (coords == null || coords.trim().isEmpty()) {
@@ -141,7 +141,7 @@ public class ValidationUtils {
     }
 
     /**
-     * Valida que un UUID tenga el formato correcto.
+     * Validates that a UUID has the correct format.
      */
     public static boolean isValidUUID(String uuid) {
         if (uuid == null || uuid.trim().isEmpty()) {
@@ -157,19 +157,19 @@ public class ValidationUtils {
     }
 
     /**
-     * Obtiene el tipo de dato de un valor basado en su contenido.
+     * Gets the data type of a value based on its content.
      */
     public static String inferDataType(String value) {
         if (value == null) {
             return "string";
         }
         
-        // Intentar boolean
+        // Try boolean
         if (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) {
             return "boolean";
         }
         
-        // Intentar números
+        // Try numbers
         try {
             if (value.contains(".")) {
                 Double.parseDouble(value);
@@ -183,14 +183,14 @@ public class ValidationUtils {
                 }
             }
         } catch (NumberFormatException e) {
-            // No es un número
+            // Not a number
         }
         
         return "string";
     }
 
     /**
-     * Valida si una cadena representa un número entero válido.
+     * Validates if a string represents a valid integer.
      */
     public static boolean isValidInteger(String value) {
         if (value == null || value.trim().isEmpty()) {
@@ -205,7 +205,7 @@ public class ValidationUtils {
     }
 
     /**
-     * Valida si una cadena representa un número decimal válido.
+     * Validates if a string represents a valid decimal number.
      */
     public static boolean isValidDouble(String value) {
         if (value == null || value.trim().isEmpty()) {
@@ -220,7 +220,7 @@ public class ValidationUtils {
     }
 
     /**
-     * Valida si una cadena representa un valor booleano válido.
+     * Validates if a string represents a valid boolean value.
      */
     public static boolean isValidBoolean(String value) {
         if (value == null || value.trim().isEmpty()) {
@@ -231,14 +231,14 @@ public class ValidationUtils {
     }
 
     /**
-     * Valida si un nombre de archivo es válido (sin caracteres especiales).
+     * Validates if a filename is valid (without special characters).
      */
     public static boolean isValidFileName(String filename) {
         if (filename == null || filename.trim().isEmpty()) {
             return false;
         }
         
-        // Verificar que no contenga caracteres problemáticos para nombres de archivo
+        // Check that it doesn't contain problematic characters for filenames
         return !filename.matches(".*[/\\\\:*?\"<>|].*") && filename.length() <= 255;
     }
 }

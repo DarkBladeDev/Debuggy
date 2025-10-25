@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.Set;
 
 /**
- * Comando para listar todas las claves del PersistentDataContainer de un target.
- * Uso: /pdc list <target> [filter]
+ * Command to list all keys from the PersistentDataContainer of a target.
+ * Usage: /pdc list <target> [filter]
  */
 public class List implements SubcommandExecutor, TabCompletable {
 
@@ -30,21 +30,21 @@ public class List implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!ValidationUtils.hasPDCPermission(sender, "list")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Validar argumentos mínimos
+        // Validate minimum arguments
         if (!ValidationUtils.validateArgsLength(args, 1)) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc list <target> [filter]"));
-            sender.sendMessage(MM.toComponent("<gray>Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras"));
-            sender.sendMessage(MM.toComponent("<gray>Filter: filtro opcional para buscar claves específicas"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc list <target> [filter]"));
+            sender.sendMessage(MM.toComponent("<gray>Target can be: player:<name>, entity:<uuid>, block:<x,y,z[,world]>, or 'looking' for the block you're looking at"));
+            sender.sendMessage(MM.toComponent("<gray>Filter: optional filter to search for specific keys"));
             return;
         }
 
-        // Resolver el target
+        // Resolve the target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
             sender.sendMessage("<red>" + targetResult.getErrorMessage());
@@ -53,22 +53,22 @@ public class List implements SubcommandExecutor, TabCompletable {
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
+            sender.sendMessage("<red>The specified target cannot store PDC data.");
             return;
         }
 
-        // Obtener filtro si se proporciona
+        // Get filter if provided
         String filter = args.length >= 2 ? args[1].toLowerCase() : null;
 
-        // Obtener todas las claves
+        // Get all keys
         Set<NamespacedKey> keys = container.getKeys();
         
         if (keys.isEmpty()) {
-            sender.sendMessage("<gray>" + targetResult.getDescription() + " no tiene datos PDC almacenados.");
+            sender.sendMessage("<gray>" + targetResult.getDescription() + " has no PDC data stored.");
             return;
         }
 
-        // Filtrar claves si se especifica un filtro
+        // Filter keys if a filter is specified
         java.util.List<NamespacedKey> filteredKeys = new ArrayList<>();
         for (NamespacedKey key : keys) {
             if (filter == null || key.toString().toLowerCase().contains(filter)) {
@@ -77,11 +77,11 @@ public class List implements SubcommandExecutor, TabCompletable {
         }
 
         if (filteredKeys.isEmpty()) {
-            sender.sendMessage("<gray>No se encontraron claves que coincidan con el filtro '" + filter + "' en " + targetResult.getDescription() + ".");
+            sender.sendMessage("<gray>No keys found matching the filter '" + filter + "' in " + targetResult.getDescription() + ".");
             return;
         }
 
-        // Mostrar resultados
+        // Show results
         sender.sendMessage("<green>=== PDC Keys ====");
         sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
         if (filter != null) {
@@ -92,14 +92,14 @@ public class List implements SubcommandExecutor, TabCompletable {
         }
         sender.sendMessage("");
 
-        // Agrupar por namespace para mejor organización
+        // Group by namespace for better organization
         java.util.Map<String, java.util.List<NamespacedKey>> keysByNamespace = new java.util.HashMap<>();
         for (NamespacedKey key : filteredKeys) {
             String namespace = key.getNamespace();
             keysByNamespace.computeIfAbsent(namespace, k -> new ArrayList<>()).add(key);
         }
 
-        // Mostrar claves agrupadas por namespace
+        // Show keys grouped by namespace
         for (java.util.Map.Entry<String, java.util.List<NamespacedKey>> entry : keysByNamespace.entrySet()) {
             String namespace = entry.getKey();
             java.util.List<NamespacedKey> namespaceKeys = entry.getValue();
@@ -112,24 +112,24 @@ public class List implements SubcommandExecutor, TabCompletable {
             }
             
             if (keysByNamespace.size() > 1) {
-                sender.sendMessage(""); // Separador entre namespaces
+                sender.sendMessage(""); // Separator between namespaces
             }
         }
 
-        // Mostrar comandos útiles
+        // Show useful commands
         sender.sendMessage("");
-        sender.sendMessage("<gray>Comandos útiles:");
-        sender.sendMessage("<gray>• <white>/pdc get " + args[0] + " <key> <gray>- Ver valor específico");
-        sender.sendMessage("<gray>• <white>/pdc remove " + args[0] + " <key> <gray>- Eliminar clave");
-        sender.sendMessage("<gray>• <white>/pdc clear " + args[0] + " <gray>- Eliminar todas las claves");
+        sender.sendMessage("<gray>Useful commands:");
+        sender.sendMessage("<gray>• <white>/pdc get " + args[0] + " <key> <gray>- View specific value");
+        sender.sendMessage("<gray>• <white>/pdc remove " + args[0] + " <key> <gray>- Remove key");
+        sender.sendMessage("<gray>• <white>/pdc clear " + args[0] + " <gray>- Remove all keys");
     }
 
     /**
-     * Obtiene información adicional sobre una clave (tipo y preview del valor).
+     * Gets additional information about a key (type and value preview).
      */
     private String getKeyInfo(PersistentDataContainer container, NamespacedKey key) {
         try {
-            // Determinar el tipo y obtener un preview del valor
+            // Determine type and get a value preview
             if (container.has(key, PersistentDataType.STRING)) {
                 String value = container.get(key, PersistentDataType.STRING);
                 String preview = value != null && value.length() > 20 ? value.substring(0, 17) + "..." : value;
@@ -187,19 +187,19 @@ public class List implements SubcommandExecutor, TabCompletable {
         java.util.List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar targets
+            // Complete targets
             completions.add("player:");
             completions.add("entity:");
             completions.add("block:");
             completions.add("looking");
             
-            // Agregar nombres de jugadores online
+            // Add online player names
             if (sender instanceof Player) {
                 plugin.getServer().getOnlinePlayers().forEach(p -> 
                     completions.add("player:" + p.getName()));
             }
         } else if (args.length == 2) {
-            // Sugerir filtros comunes
+            // Suggest common filters
             completions.add("minecraft:");
             completions.add(plugin.getName().toLowerCase() + ":");
             completions.add("custom");

@@ -24,8 +24,8 @@ import de.tr7zw.changeme.nbtapi.iface.ReadableItemNBT;
 import java.util.Arrays;
 
 /**
- * Comando para guardar datos NBT en archivos JSON
- * Uso: /nbt save <target> <filename> [key] [--overwrite]
+ * Command to save NBT data to JSON files
+ * Usage: /nbt save <target> <filename> [key] [--overwrite]
  */
 public class Save implements SubcommandExecutor, TabCompletable {
 
@@ -94,17 +94,17 @@ public class Save implements SubcommandExecutor, TabCompletable {
     public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "save")) {
-            sender.sendMessage(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.");
+            sender.sendMessage(plugin.getPrefix() + " <red>You don't have permission to use this command.");
             return;
         }
 
         // Validar argumentos
         if (args.length < 2) {
-            sender.sendMessage(plugin.getPrefix() + " <red>Uso: /nbt save <target> <filename> [key] [--overwrite]");
-            sender.sendMessage("<gray>Ejemplos:");
-            sender.sendMessage("<gray>  /nbt save @hand backup <dark_gray>- Guarda todos los datos NBT");
-            sender.sendMessage("<gray>  /nbt save @hand custom display <dark_gray>- Guarda solo la clave 'display'");
-            sender.sendMessage("<gray>  /nbt save slot:0 template --overwrite <dark_gray>- Sobrescribe archivo existente");
+            sender.sendMessage(plugin.getPrefix() + " <red>Usage: /nbt save <target> <filename> [key] [--overwrite]");
+            sender.sendMessage("<gray>Examples:");
+            sender.sendMessage("<gray>  /nbt save @hand backup <dark_gray>- Saves all NBT data");
+            sender.sendMessage("<gray>  /nbt save @hand custom display <dark_gray>- Saves only the 'display' key");
+            sender.sendMessage("<gray>  /nbt save slot:0 template --overwrite <dark_gray>- Overwrites existing file");
             return;
         }
 
@@ -119,34 +119,34 @@ public class Save implements SubcommandExecutor, TabCompletable {
 
         // Validar nombre de archivo
         if (!isValidFilename(filename)) {
-            sender.sendMessage(plugin.getPrefix() + " <red>Nombre de archivo inválido. Solo se permiten letras, números, guiones y guiones bajos.");
+            sender.sendMessage(plugin.getPrefix() + " <red>Invalid filename. Only letters, numbers, hyphens and underscores are allowed.");
             return;
         }
 
         // Resolver target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage());
+            sender.sendMessage(plugin.getPrefix() + " <red>Target error: " + targetResult.getErrorMessage());
             return;
         }
 
         // Verificar que el target es un ItemStack
         if (!(targetResult.getTarget() instanceof ItemStack)) {
-            sender.sendMessage(plugin.getPrefix() + " <red>El target debe ser un item válido.");
+            sender.sendMessage(plugin.getPrefix() + " <red>The target must be a valid item.");
             return;
         }
 
         ItemStack item = (ItemStack) targetResult.getTarget();
         if (item == null || item.getType().isAir()) {
-            sender.sendMessage(plugin.getPrefix() + " <red>No hay item en " + targetResult.getDescription() + ".");
+            sender.sendMessage(plugin.getPrefix() + " <red>No item in " + targetResult.getDescription() + ".");
             return;
         }
 
         // Verificar archivo existente
         File saveFile = new File(NBT_SAVES_DIR, filename + ".json");
         if (saveFile.exists() && !overwrite) {
-            sender.sendMessage(plugin.getPrefix() + " <red>⚠ El archivo '" + filename + ".json' ya existe.");
-            sender.sendMessage("<gray>Usa --overwrite para sobrescribir o elige otro nombre.");
+            sender.sendMessage(plugin.getPrefix() + " <red>⚠ The file '" + filename + ".json' already exists.");
+            sender.sendMessage("<gray>Use --overwrite to overwrite or choose another name.");
             return;
         }
 
@@ -178,9 +178,9 @@ public class Save implements SubcommandExecutor, TabCompletable {
 
             if (nbtData == null || nbtData.isEmpty()) {
                 if (specificKey != null) {
-                    sender.sendMessage("<red>La clave '" + specificKey + "' no existe en " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<red>The key '" + specificKey + "' does not exist in " + targetResult.getDescription() + ".");
                 } else {
-                    sender.sendMessage("<red>No hay datos NBT en " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<red>No NBT data in " + targetResult.getDescription() + ".");
                 }
                 return;
             }
@@ -199,18 +199,18 @@ public class Save implements SubcommandExecutor, TabCompletable {
             }
 
             // Confirmar la operación
-            sender.sendMessage("<green>✓ Datos NBT guardados exitosamente:");
-            sender.sendMessage("<gray>Archivo: <white>" + filename + ".json");
-            sender.sendMessage("<gray>Origen: <white>" + targetResult.getDescription());
-            sender.sendMessage("<gray>Claves guardadas: <white>" + nbtData.size());
+            sender.sendMessage("<green>✓ NBT data saved successfully:");
+            sender.sendMessage("<gray>File: <white>" + filename + ".json");
+            sender.sendMessage("<gray>Source: <white>" + targetResult.getDescription());
+            sender.sendMessage("<gray>Keys saved: <white>" + nbtData.size());
             
             if (specificKey != null) {
-                sender.sendMessage("<gray>Clave específica: <white>" + specificKey);
+                sender.sendMessage("<gray>Specific key: <white>" + specificKey);
             }
 
             // Mostrar algunas de las claves guardadas
             if (nbtData.size() <= 5) {
-                sender.sendMessage("<gray>Claves guardadas:");
+                sender.sendMessage("<gray>Saved keys:");
                 for (Map.Entry<String, Object> entry : nbtData.entrySet()) {
                     String value = entry.getValue().toString();
                     if (value.length() > 30) {
@@ -220,17 +220,17 @@ public class Save implements SubcommandExecutor, TabCompletable {
                 }
             }
 
-            sender.sendMessage("<gray>Ruta completa: <white>" + saveFile.getAbsolutePath());
+            sender.sendMessage("<gray>Full path: <white>" + saveFile.getAbsolutePath());
 
         } catch (IOException e) {
-            sender.sendMessage("<red>Error al guardar archivo: " + e.getMessage());
+            sender.sendMessage("<red>Error saving file: " + e.getMessage());
         } catch (Exception e) {
-            sender.sendMessage("<red>Error al procesar datos NBT: " + e.getMessage());
+            sender.sendMessage("<red>Error processing NBT data: " + e.getMessage());
         }
     }
 
     /**
-     * Obtiene un valor NBT de forma segura
+     * Gets an NBT value safely
      */
     private Object getNBTValue(ReadableItemNBT nbtItem, String key) {
         try {
@@ -279,7 +279,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Valida que el nombre de archivo sea seguro
+     * Validates that the filename is safe
      */
     private boolean isValidFilename(String filename) {
         if (filename == null || filename.trim().isEmpty()) {
@@ -291,7 +291,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Obtiene la lista de archivos guardados
+     * Gets the list of saved files
      */
     public static List<String> getSavedFiles() {
         List<String> files = new ArrayList<>();
@@ -299,14 +299,14 @@ public class Save implements SubcommandExecutor, TabCompletable {
         if (fileArray != null) {
             for (File file : fileArray) {
                 String name = file.getName();
-                files.add(name.substring(0, name.length() - 5)); // Remover .json
+                files.add(name.substring(0, name.length() - 5)); // Remove .json
             }
         }
         return files;
     }
 
     /**
-     * Obtiene el directorio de guardado
+     * Gets the save directory
      */
     public static File getSavesDirectory() {
         return NBT_SAVES_DIR;

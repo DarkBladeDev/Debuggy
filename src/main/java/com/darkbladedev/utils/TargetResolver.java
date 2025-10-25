@@ -15,13 +15,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Utilidad para resolver diferentes tipos de targets (jugadores, entidades, bloques)
- * que pueden almacenar datos en PersistentDataContainer o NBT.
+ * Utility to resolve different types of targets (players, entities, blocks)
+ * that can store data in PersistentDataContainer or NBT.
  */
 public class TargetResolver {
 
     /**
-     * Resultado de la resolución de un target.
+     * Result of target resolution.
      */
     public static class TargetResult {
         private final PersistentDataHolder target;
@@ -62,34 +62,34 @@ public class TargetResolver {
     }
 
     /**
-     * Resuelve un target basado en una cadena de texto.
-     * Formatos soportados:
-     * - "player:nombre" o "player:uuid"
+     * Resolves a target based on a text string.
+     * Supported formats:
+     * - "player:name" or "player:uuid"
      * - "entity:uuid"
-     * - "block:x,y,z" o "block:x,y,z,world"
-     * - "looking" (lo que está mirando el jugador)
+     * - "block:x,y,z" or "block:x,y,z,world"
+     * - "looking" (what the player is looking at)
      * 
-     * @param sender El CommandSender que ejecuta el comando
-     * @param targetString Cadena que describe el target
-     * @return TargetResult con el resultado de la resolución
+     * @param sender The CommandSender executing the command
+     * @param targetString String describing the target
+     * @return TargetResult with the resolution result
      */
     public static TargetResult resolveTarget(CommandSender sender, String targetString) {
         if (targetString.equals("looking")) {
             return resolveLookingAtResult(sender);
         }
         
-        // Casos especiales para el sender
+        // Special cases for the sender
         if (targetString.equals("me") || targetString.equals("@s")) {
             if (sender instanceof Player) {
                 return TargetResult.success((Player) sender, getTargetDescription((Player) sender));
             } else {
-                return TargetResult.failure("Solo los jugadores pueden usar 'me' o '@s'");
+                return TargetResult.failure("Only players can use 'me' or '@s'");
             }
         }
         
         String[] parts = targetString.split(":", 2);
         if (parts.length != 2) {
-            return TargetResult.failure("Formato de target inválido. Use: player:nombre, entity:uuid, block:x,y,z o looking");
+            return TargetResult.failure("Invalid target format. Use: player:name, entity:uuid, block:x,y,z or looking");
         }
         
         String type = parts[0].toLowerCase();
@@ -103,17 +103,17 @@ public class TargetResolver {
             case "block":
                 return resolveBlockResult(sender, identifier);
             default:
-                return TargetResult.failure("Tipo de target desconocido: " + type);
+                return TargetResult.failure("Unknown target type: " + type);
         }
     }
 
     /**
-     * Resuelve un target basado en el tipo y identificador proporcionado.
+     * Resolves a target based on the provided type and identifier.
      * 
-     * @param sender El CommandSender que ejecuta el comando
-     * @param targetType Tipo de target: "player", "entity", "block", "looking"
-     * @param identifier Identificador del target (nombre, UUID, coordenadas)
-     * @return Optional con el PersistentDataHolder encontrado
+     * @param sender The CommandSender executing the command
+     * @param targetType Target type: "player", "entity", "block", "looking"
+     * @param identifier Target identifier (name, UUID, coordinates)
+     * @return Optional with the found PersistentDataHolder
      */
     public static Optional<PersistentDataHolder> resolveTarget(CommandSender sender, String targetType, String identifier) {
         switch (targetType.toLowerCase()) {

@@ -75,27 +75,27 @@ public class Load implements SubcommandExecutor, TabCompletable {
     public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "load")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command.</red>"));
             return;
         }
 
         // Validar argumentos
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Uso: /nbt load <filename> <target> [key] [--overwrite]</red>"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:</gray>"));
-            sender.sendMessage(MM.toComponent("<gray>  /nbt load backup @hand <dark_gray>- Carga todos los datos NBT</dark_gray></gray>"));
-            sender.sendMessage(MM.toComponent("<gray>  /nbt load custom @hand display <dark_gray>- Carga solo la clave 'display'</dark_gray></gray>"));
-            sender.sendMessage(MM.toComponent("<gray>  /nbt load template slot:0 --overwrite <dark_gray>- Sobrescribe datos existentes</dark_gray></gray>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Usage: /nbt load <filename> <target> [key] [--overwrite]</red>"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt load backup @hand <dark_gray>- Load all NBT data</dark_gray></gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt load custom @hand display <dark_gray>- Load only the 'display' key</dark_gray></gray>"));
+            sender.sendMessage(MM.toComponent("<gray>  /nbt load template slot:0 --overwrite <dark_gray>- Overwrite existing data</dark_gray></gray>"));
             
             // Mostrar archivos disponibles
             List<String> savedFiles = Save.getSavedFiles();
             if (!savedFiles.isEmpty()) {
-                sender.sendMessage(MM.toComponent("<gray>Archivos disponibles:</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Available files:</gray>"));
                 for (String file : savedFiles) {
                     sender.sendMessage(MM.toComponent("<gray>  • " + file + "</gray>"));
                 }
             } else {
-                sender.sendMessage(MM.toComponent("<gray>No hay archivos NBT guardados.</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>No NBT files saved.</gray>"));
             }
             return;
         }
@@ -112,7 +112,7 @@ public class Load implements SubcommandExecutor, TabCompletable {
         // Verificar que el archivo existe
         File loadFile = new File(Save.getSavesDirectory(), filename + ".json");
         if (!loadFile.exists()) {
-            sender.sendMessage(MM.toComponent("<red>El archivo '" + filename + ".json' no existe.</red>"));
+            sender.sendMessage(MM.toComponent("<red>The file '" + filename + ".json' does not exist.</red>"));
             
             // Sugerir archivos similares
             List<String> savedFiles = Save.getSavedFiles();
@@ -125,12 +125,12 @@ public class Load implements SubcommandExecutor, TabCompletable {
             }
             
             if (!suggestions.isEmpty()) {
-                sender.sendMessage(MM.toComponent("<gray>¿Quisiste decir?</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Did you mean?</gray>"));
                 for (String suggestion : suggestions) {
                     sender.sendMessage(MM.toComponent("<gray>  • " + suggestion + "</gray>"));
                 }
             } else if (!savedFiles.isEmpty()) {
-                sender.sendMessage(MM.toComponent("<gray>Archivos disponibles:</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Available files:</gray>"));
                 for (String file : savedFiles) {
                     sender.sendMessage(MM.toComponent("<gray>  • " + file + "</gray>"));
                 }
@@ -141,19 +141,19 @@ public class Load implements SubcommandExecutor, TabCompletable {
         // Resolver target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage(MM.toComponent("<red>Error en target: " + targetResult.getErrorMessage() + "</red>"));
+            sender.sendMessage(MM.toComponent("<red>Target error: " + targetResult.getErrorMessage() + "</red>"));
             return;
         }
 
         // Verificar que el target es un ItemStack
         if (!(targetResult.getTarget() instanceof ItemStack)) {
-            sender.sendMessage(MM.toComponent("<red>El target debe ser un item válido.</red>"));
+            sender.sendMessage(MM.toComponent("<red>The target must be a valid item.</red>"));
             return;
         }
 
         ItemStack item = (ItemStack) targetResult.getTarget();
         if (item == null || item.getType().isAir()) {
-            sender.sendMessage(MM.toComponent("<red>No hay item en " + targetResult.getDescription() + ".</red>"));
+            sender.sendMessage(MM.toComponent("<red>No item in " + targetResult.getDescription() + ".</red>"));
             return;
         }
 
@@ -161,35 +161,35 @@ public class Load implements SubcommandExecutor, TabCompletable {
             // Cargar datos del archivo
             Map<String, Object> fileData = loadFileData(loadFile);
             if (fileData == null) {
-                sender.sendMessage("<red>Error al leer el archivo. El formato puede estar corrupto.");
+                sender.sendMessage("<red>Error reading file. The format may be corrupted.");
                 return;
             }
 
             // Verificar estructura del archivo
             if (!fileData.containsKey("nbt_data")) {
-                sender.sendMessage("<red>El archivo no contiene datos NBT válidos.");
+                sender.sendMessage("<red>The file does not contain valid NBT data.");
                 return;
             }
 
             @SuppressWarnings("unchecked")
             Map<String, Object> nbtData = (Map<String, Object>) fileData.get("nbt_data");
             if (nbtData == null || nbtData.isEmpty()) {
-                sender.sendMessage("<red>El archivo no contiene datos NBT.");
+                sender.sendMessage("<red>The file does not contain NBT data.");
                 return;
             }
 
             // Mostrar información del archivo
-            sender.sendMessage("<gray>Cargando desde archivo: <white>" + filename + ".json");
+            sender.sendMessage("<gray>Loading from file: <white>" + filename + ".json");
             if (fileData.containsKey("source")) {
-                sender.sendMessage("<gray>Origen original: <white>" + fileData.get("source"));
+                sender.sendMessage("<gray>Original source: <white>" + fileData.get("source"));
             }
             if (fileData.containsKey("saved_by")) {
-                sender.sendMessage("<gray>Guardado por: <white>" + fileData.get("saved_by"));
+                sender.sendMessage("<gray>Saved by: <white>" + fileData.get("saved_by"));
             }
             if (fileData.containsKey("timestamp")) {
                 long timestamp = ((Number) fileData.get("timestamp")).longValue();
                 java.util.Date date = new java.util.Date(timestamp);
-                sender.sendMessage("<gray>Fecha: <white>" + date.toString());
+                sender.sendMessage("<gray>Date: <white>" + date.toString());
             }
 
             final int[] loadedKeys = {0};
@@ -198,8 +198,8 @@ public class Load implements SubcommandExecutor, TabCompletable {
             if (specificKey != null) {
                 // Cargar clave específica
                 if (!nbtData.containsKey(specificKey)) {
-                    sender.sendMessage("<red>La clave '" + specificKey + "' no está en el archivo.");
-                    sender.sendMessage("<gray>Claves disponibles:");
+                    sender.sendMessage("<red>The key '" + specificKey + "' is not in the file.");
+                    sender.sendMessage("<gray>Available keys:");
                     for (String key : nbtData.keySet()) {
                         sender.sendMessage("<gray>  - " + key);
                     }
@@ -217,8 +217,8 @@ public class Load implements SubcommandExecutor, TabCompletable {
                 });
 
                 if (!success) {
-                    sender.sendMessage("<red>⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + ".");
-                    sender.sendMessage("<gray>Usa --overwrite para sobrescribir o especifica otra clave.");
+                    sender.sendMessage("<red>⚠ The key '" + specificKey + "' already exists in " + targetResult.getDescription() + ".");
+                    sender.sendMessage("<gray>Use --overwrite to overwrite or specify another key.");
                     return;
                 }
                 loadedKeys[0] = 1;
@@ -248,16 +248,16 @@ public class Load implements SubcommandExecutor, TabCompletable {
             updateItemInInventory(sender, targetString, item);
 
             // Confirmar la operación
-            sender.sendMessage(MM.toComponent("<green>✓ Datos NBT cargados exitosamente:</green>"));
-            sender.sendMessage(MM.toComponent("<gray>Destino: <white>" + targetResult.getDescription() + "</white></gray>"));
-            sender.sendMessage(MM.toComponent("<gray>Claves aplicadas: <white>" + loadedKeys[0] + "</white></gray>"));
+            sender.sendMessage(MM.toComponent("<green>✓ NBT data loaded successfully:</green>"));
+            sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription() + "</white></gray>"));
+            sender.sendMessage(MM.toComponent("<gray>Keys applied: <white>" + loadedKeys[0] + "</white></gray>"));
             if (skippedKeys[0] > 0) {
-                sender.sendMessage(MM.toComponent("<gray>Claves saltadas: <white>" + skippedKeys[0] + "</white> (usa --overwrite para sobrescribir)</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Keys skipped: <white>" + skippedKeys[0] + "</white> (use --overwrite to overwrite)</gray>"));
             }
 
             // Mostrar algunas de las claves aplicadas
             if (loadedKeys[0] > 0 && loadedKeys[0] <= 5) {
-                sender.sendMessage(MM.toComponent("<gray>Claves aplicadas:</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>Applied keys:</gray>"));
                 int count = 0;
                 for (Map.Entry<String, Object> entry : nbtData.entrySet()) {
                     if (specificKey != null && !entry.getKey().equals(specificKey)) {
@@ -276,14 +276,14 @@ public class Load implements SubcommandExecutor, TabCompletable {
             }
 
         } catch (IOException e) {
-            sender.sendMessage(MM.toComponent("<red>Error al leer el archivo: " + e.getMessage() + "</red>"));
+            sender.sendMessage(MM.toComponent("<red>Error reading file: " + e.getMessage() + "</red>"));
         } catch (Exception e) {
-            sender.sendMessage(MM.toComponent("<red>Error al procesar datos NBT: " + e.getMessage() + "</red>"));
+            sender.sendMessage(MM.toComponent("<red>Error processing NBT data: " + e.getMessage() + "</red>"));
         }
     }
 
     /**
-     * Carga los datos de un archivo JSON
+     * Loads data from a JSON file
      */
     private Map<String, Object> loadFileData(File file) throws IOException {
         try (FileReader reader = new FileReader(file)) {
@@ -294,7 +294,7 @@ public class Load implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Establece un valor NBT de forma segura
+     * Sets an NBT value safely
      */
     private boolean setNBTValue(de.tr7zw.changeme.nbtapi.iface.ReadWriteItemNBT nbtItem, String key, Object value) {
         try {

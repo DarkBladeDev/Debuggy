@@ -2,6 +2,7 @@ package com.darkbladedev.commands.functions.pdc;
 
 import com.darkbladedev.BaseTest;
 import com.darkbladedev.utils.TargetResolver;
+import com.darkbladedev.utils.ClipboardManager;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
@@ -43,6 +44,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
     
     private MockedStatic<TargetResolver> targetResolverMock;
     private MockedStatic<Copy> copyMock;
+    private MockedStatic<ClipboardManager> clipboardMock;
     
     private Copy copyCommand;
     private Paste pasteCommand;
@@ -63,6 +65,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         // Mock TargetResolver y Copy
         targetResolverMock = mockStatic(TargetResolver.class);
         copyMock = mockStatic(Copy.class);
+        clipboardMock = mockStatic(ClipboardManager.class);
         
         // Configurar mocks para source y destination
         when(sourceTargetResult.isSuccess()).thenReturn(true);
@@ -102,6 +105,9 @@ class PDCAdvancedCommandsTest extends BaseTest {
         if (copyMock != null) {
             copyMock.close();
         }
+        if (clipboardMock != null) {
+            clipboardMock.close();
+        }
     }
     
     @Test
@@ -123,14 +129,14 @@ class PDCAdvancedCommandsTest extends BaseTest {
         copyCommand.execute(sender, args, plugin);
 
         // Assert
-        verifyMessageContains(sender, "Datos PDC copiados exitosamente");
-        verifyMessageContains(sender, "Claves copiadas: <white>1");
+        verifyMessageContains(sender, "PDC data copied successfully");
+        verifyMessageContains(sender, "Keys copied: 1");
         
-        // Verificar que los datos están en el cache
+        // Verify that data is in cache
         Map<NamespacedKey, Object> copiedData = Copy.getCachedData("testPlayer");
-        assertNotNull(copiedData, "Los datos copiados no deberían ser null");
-        assertTrue(copiedData.containsKey(key), "Los datos copiados deberían contener la clave");
-        assertEquals(TEST_VALUE, copiedData.get(key), "El valor copiado debería coincidir");
+        assertNotNull(copiedData, "Copied data should not be null");
+        assertTrue(copiedData.containsKey(key), "Copied data should contain the key");
+        assertEquals(TEST_VALUE, copiedData.get(key), "Copied value should match");
     }
     
     @Test
@@ -161,20 +167,23 @@ class PDCAdvancedCommandsTest extends BaseTest {
         copyCommand.execute(sender, args, plugin);
 
         // Assert
-        verifyMessageContains(sender, "Claves copiadas: <white>3");
+        verifyMessageContains(sender, "Keys copied: 3");
         
         Map<NamespacedKey, Object> copiedData = Copy.getCachedData("testPlayer");
-        assertEquals(3, copiedData.size(), "Deberían copiarse 3 claves");
+        assertEquals(3, copiedData.size(), "Should copy 3 keys");
     }
     
     @Test
-    @DisplayName("PDC Paste - Debería pegar datos copiados")
+    @DisplayName("PDC Paste - Should paste copied data")
     void testPasteData() {
-        // Arrange - Primero copiar datos
+        // Arrange - First copy data
         Map<NamespacedKey, Object> testData = new HashMap<>();
         testData.put(createTestKey(TEST_KEY), TEST_VALUE);
         testData.put(NamespacedKey.fromString("key2"), "value2");
-        copyMock.when(() -> Copy.getCachedData("testPlayer")).thenReturn(testData);
+        
+        // Mock clipboard to have data
+        clipboardMock.when(() -> ClipboardManager.hasData(sender)).thenReturn(true);
+        clipboardMock.when(() -> ClipboardManager.getData(sender)).thenReturn(testData);
         
         String[] args = createArgs("dest");
         var destPdc = destPlayer.getPersistentDataContainer();
@@ -183,9 +192,9 @@ class PDCAdvancedCommandsTest extends BaseTest {
         pasteCommand.execute(sender, args, plugin);
         
         // Assert
-        verifyMessageContains(sender, "Datos PDC pegados exitosamente");
+        verifyMessageContains(sender, "PDC data pasted successfully");
         
-        // Verificar que se establecieron los valores
+        // Verify that values were set
         verify(destPdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), eq(TEST_VALUE));
         verify(destPdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), eq("value2"));
     }
@@ -196,7 +205,11 @@ class PDCAdvancedCommandsTest extends BaseTest {
         // Arrange
         Map<NamespacedKey, Object> testData = new HashMap<>();
         testData.put(createTestKey(TEST_KEY), TEST_VALUE);
-        copyMock.when(() -> Copy.getCachedData("testPlayer")).thenReturn(testData);
+        
+        // Mock clipboard to have data
+        clipboardMock.when(() -> ClipboardManager.hasData(sender)).thenReturn(true);
+        clipboardMock.when(() -> ClipboardManager.getData(sender)).thenReturn(testData);
+        
         String[] args = createArgs("dest", "--overwrite");
         var destPdc = destPlayer.getPersistentDataContainer();
         
@@ -208,6 +221,7 @@ class PDCAdvancedCommandsTest extends BaseTest {
         pasteCommand.execute(sender, args, plugin);
         
         // Assert
+        verifyMessageContains(sender, "PDC data pasted successfully");
         verify(destPdc).set(key, PersistentDataType.STRING, TEST_VALUE);
     }
     
@@ -227,20 +241,20 @@ class PDCAdvancedCommandsTest extends BaseTest {
         saveCommand.execute(sender, args, plugin);
         
         // Assert
-        verifyMessageContains(sender, "Datos PDC guardados exitosamente");
+        verifyMessageContains(sender, "PDC data saved successfully");
         
-        // Verificar que el archivo fue creado (esto requeriría configurar el directorio de datos del plugin)
-        // En un entorno real, verificaríamos que el archivo existe y contiene los datos correctos
+        // Verify that the file was created (this would require configuring the plugin data directory)
+        // In a real environment, we would verify that the file exists and contains the correct data
     }
     
     @Test
-    @DisplayName("PDC Load - Debería cargar datos desde archivo JSON")
+    @DisplayName("PDC Load - Should load data from JSON file")
     void testLoadFromFile() throws IOException {
         // Arrange
         String filename = "test_load.json";
         String[] args = createArgs(filename, "dest");
         
-        // Crear archivo temporal con datos JSON
+        // Create temporary file with JSON data
         Path testFile = tempDir.resolve(filename);
         String jsonContent = "{\"" + TEST_KEY + "\":\"" + TEST_VALUE + "\"}";
         Files.write(testFile, jsonContent.getBytes());
@@ -252,14 +266,14 @@ class PDCAdvancedCommandsTest extends BaseTest {
         loadCommand.execute(sender, args, plugin);
         
         // Assert
-        // Nota: En un entorno real, necesitaríamos configurar el directorio de datos del plugin
-        // para que el comando pueda encontrar el archivo
+        // Note: In a real environment, we would need to configure the plugin data directory
+        // so the command can find the file
     }
     
     @Test
-    @DisplayName("PDC Copy/Paste - Flujo completo de copia y pegado")
+    @DisplayName("PDC Copy/Paste - Complete copy and paste workflow")
     void testCopyPasteWorkflow() {
-        // Arrange - Configurar datos en source
+        // Arrange - Configure data in source
         String[] copyArgs = createArgs(TEST_PLAYER_NAME, "destination_player", TEST_KEY);
         @SuppressWarnings("unused")
         NamespacedKey key = createTestKey(TEST_KEY);
@@ -267,43 +281,44 @@ class PDCAdvancedCommandsTest extends BaseTest {
         when(pdc.has(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenReturn(true);
         when(pdc.get(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenReturn(TEST_VALUE);
         
-        // Act - Copiar
+        // Act - Copy
         copyCommand.execute(sender, copyArgs, plugin);
         
-        // Assert - Verificar copia
-        verifyMessageContains(sender, "Datos PDC copiados exitosamente");
+        // Assert - Verify copy
+        verifyMessageContains(sender, "PDC data copied successfully");
         
-        // Act - Pegar
+        // Act - Paste
         String[] pasteArgs = createArgs("dest");
         var destPdc = destPlayer.getPersistentDataContainer();
         pasteCommand.execute(sender, pasteArgs, plugin);
         
-        // Assert - Verificar pegado
+        // Assert - Verify paste
         verify(destPdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), eq(TEST_VALUE));
     }
     
     @Test
-    @DisplayName("Validación de errores - Cache vacío en paste")
+    @DisplayName("Error validation - Empty cache in paste")
     void testPasteWithEmptyCache() {
-        // Arrange - Limpiar cache
-        copyMock.when(() -> Copy.getCachedData("testPlayer")).thenReturn(new HashMap<>());
+        // Arrange - Mock empty clipboard
+        clipboardMock.when(() -> ClipboardManager.hasData(sender)).thenReturn(false);
+        
         String[] args = createArgs("dest");
         
         // Act
         pasteCommand.execute(sender, args, plugin);
         
         // Assert
-        verifyMessageContains(sender, "No tienes datos en tu clipboard");
+        verifyMessageContains(sender, "You have no data in your clipboard");
     }
     
     @Test
-    @DisplayName("Validación de argumentos - Argumentos insuficientes")
+    @DisplayName("Argument validation - Insufficient arguments")
     void testInsufficientArguments() {
-        // Test Copy sin argumentos
+        // Test Copy without arguments
         String[] emptyArgs = createArgs();
         copyCommand.execute(sender, emptyArgs, plugin);
         
-        // Test Save sin argumentos suficientes
+        // Test Save without sufficient arguments
         String[] insufficientSaveArgs = createArgs("source");
         saveCommand.execute(sender, insufficientSaveArgs, plugin);
     }

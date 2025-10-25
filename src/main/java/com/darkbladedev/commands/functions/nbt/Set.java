@@ -20,8 +20,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Comando para establecer valores NBT en un target.
- * Uso: /nbt set <target> <path> <type> <value>
+ * Command to set NBT values on a target.
+ * Usage: /nbt set <target> <path> <type> <value>
  */
 public class Set implements SubcommandExecutor, TabCompletable {
 
@@ -35,13 +35,13 @@ public class Set implements SubcommandExecutor, TabCompletable {
     public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "set")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command.</red>"));
             return;
         }
 
         // Validar argumentos mínimos
         if (args.length < 4) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /nbt set <target> <path> <type> <value></gray>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /nbt set <target> <path> <type> <value></gray>"));
             return;
         }
 
@@ -54,7 +54,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos NBT.</red>"));
+            sender.sendMessage(MM.toComponent("<red>The specified target cannot store NBT data.</red>"));
             return;
         }
 
@@ -64,7 +64,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
         // Validar el path NBT
         if (!isValidNBTPath(path)) {
-            sender.sendMessage(MM.toComponent("<red>Path NBT inválido. Use solo letras, números, puntos y guiones bajos.</red>"));
+            sender.sendMessage(MM.toComponent("<red>Invalid NBT path. Use only letters, numbers, dots and underscores.</red>"));
             return;
         }
 
@@ -72,7 +72,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage(MM.toComponent("<red>No se pudo acceder a los datos NBT del target.</red>"));
+                sender.sendMessage(MM.toComponent("<red>Could not access NBT data from the target.</red>"));
                 return;
             }
 
@@ -80,22 +80,22 @@ public class Set implements SubcommandExecutor, TabCompletable {
             boolean success = setNBTValue(nbtCompound, path, typeString, valueString);
             
             if (success) {
-                sender.sendMessage(MM.toComponent("<green>✓ Valor NBT establecido correctamente:</green>"));
+                sender.sendMessage(MM.toComponent("<green>✓ NBT value set successfully:</green>"));
                 sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription() + "</white></gray>"));
                 sender.sendMessage(MM.toComponent("<gray>Path: <white>" + path + "</white></gray>"));
                 sender.sendMessage(MM.toComponent("<gray>Type: <white>" + typeString + "</white></gray>"));
                 sender.sendMessage(MM.toComponent("<gray>Value: <white>" + valueString + "</white></gray>"));
             } else {
-                sender.sendMessage(MM.toComponent("<red>Error al establecer el valor NBT. Verifique el tipo y valor.</red>"));
+                sender.sendMessage(MM.toComponent("<red>Error setting NBT value. Check the type and value.</red>"));
             }
             
         } catch (Exception e) {
-            sender.sendMessage(MM.toComponent("<red>Error al procesar NBT: " + e.getMessage() + "</red>"));
+            sender.sendMessage(MM.toComponent("<red>Error processing NBT: " + e.getMessage() + "</red>"));
         }
     }
 
     /**
-     * Obtiene el NBTCompound apropiado según el tipo de target.
+     * Gets the appropriate NBTCompound based on the target type.
      */
     @SuppressWarnings("deprecation")
     private NBTCompound getNBTCompound(Object target) {
@@ -108,7 +108,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Establece un valor NBT en el path especificado.
+     * Sets an NBT value at the specified path.
      */
     private boolean setNBTValue(NBTCompound nbt, String path, String type, String valueString) {
         try {

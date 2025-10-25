@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Comando para remover tags NBT específicos de un target.
- * Uso: /nbt remove <target> <path>
+ * Command to remove specific NBT tags from a target.
+ * Usage: /nbt remove <target> <path>
  */
 public class Remove implements SubcommandExecutor, TabCompletable {
 
@@ -35,22 +35,22 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "remove")) {
-            sender.sendMessage(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.");
+            sender.sendMessage(plugin.getPrefix() + " <red>You don't have permission to use this command.");
             return;
         }
 
         // Verificar argumentos
         if (args.length < 3) {
-            sender.sendMessage(plugin.getPrefix() + " <red>Uso: /nbt remove <target> <path>");
-            sender.sendMessage(plugin.getPrefix() + " <gray>Ejemplos:");
+            sender.sendMessage(plugin.getPrefix() + " <red>Usage: /nbt remove <target> <path>");
+            sender.sendMessage(plugin.getPrefix() + " <gray>Examples:");
             sender.sendMessage(plugin.getPrefix() + " <gray>  /nbt remove @s CustomName");
             sender.sendMessage(plugin.getPrefix() + " <gray>  /nbt remove hand display.Name");
             return;
         }
         // Validar argumentos mínimos
         if (!ValidationUtils.validateArgsLength(args, 2)) {
-            sender.sendMessage("<red>Uso: /nbt remove <target> <path>");
-            sender.sendMessage("<gray>Target puede ser: player:<nombre>, entity:<uuid>, block:<x,y,z[,world]>, o 'looking' para el bloque que miras");
+            sender.sendMessage("<red>Usage: /nbt remove <target> <path>");
+            sender.sendMessage("<gray>Target can be: player:<name>, entity:<uuid>, block:<x,y,z[,world]>, or 'looking' for the block you're looking at");
             return;
         }
 
@@ -63,7 +63,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage("<red>El target especificado no puede almacenar datos NBT.");
+            sender.sendMessage("<red>The specified target cannot store NBT data.");
             return;
         }
 
@@ -71,7 +71,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
 
         // Validar el path NBT
         if (!isValidNBTPath(path)) {
-            sender.sendMessage("<red>Path NBT inválido. Use solo letras, números, puntos y guiones bajos.");
+            sender.sendMessage("<red>Invalid NBT path. Use only letters, numbers, dots and underscores.");
             return;
         }
 
@@ -79,13 +79,13 @@ public class Remove implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage("<red>No se pudo acceder a los datos NBT del target.");
+                sender.sendMessage("<red>Could not access NBT data from the target.");
                 return;
             }
 
             // Verificar si el path existe
             if (!nbtCompound.hasTag(path)) {
-                sender.sendMessage("<red>El path '" + path + "' no existe en " + targetResult.getDescription() + ".");
+                sender.sendMessage("<red>The path '" + path + "' does not exist in " + targetResult.getDescription() + ".");
                 return;
             }
 
@@ -95,20 +95,20 @@ public class Remove implements SubcommandExecutor, TabCompletable {
             // Remover el tag
             nbtCompound.removeKey(path);
             
-            sender.sendMessage("<green>✓ Tag NBT removido correctamente:");
+            sender.sendMessage("<green>✓ NBT tag removed successfully:");
             sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
             sender.sendMessage("<gray>Path: <white>" + path);
             if (oldValue != null) {
-                sender.sendMessage("<gray>Valor anterior: <white>" + oldValue);
+                sender.sendMessage("<gray>Previous value: <white>" + oldValue);
             }
             
         } catch (Exception e) {
-            sender.sendMessage("<red>Error al procesar NBT: " + e.getMessage());
+            sender.sendMessage("<red>Error processing NBT: " + e.getMessage());
         }
     }
 
     /**
-     * Obtiene el NBTCompound apropiado según el tipo de target.
+     * Gets the appropriate NBTCompound based on the target type.
      */
     @SuppressWarnings("deprecation")
     private NBTCompound getNBTCompound(Object target) {
@@ -121,7 +121,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Obtiene el valor de un path NBT.
+     * Gets the value of an NBT path.
      */
     private Object getNBTValue(NBTCompound nbt, String path) {
         try {
@@ -153,7 +153,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Valida si un path NBT es válido.
+     * Validates if an NBT path is valid.
      */
     private boolean isValidNBTPath(String path) {
         return path != null && path.matches("[a-zA-Z0-9._-]+");
@@ -190,7 +190,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Obtiene las completaciones de targets disponibles.
+     * Gets the available target completions.
      */
     private List<String> getTargetCompletions(CommandSender sender) {
         List<String> completions = new ArrayList<>();

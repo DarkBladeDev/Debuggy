@@ -24,7 +24,7 @@ import com.google.gson.JsonParser;
 
 /**
  * Comando para cargar datos PDC desde archivos JSON
- * Uso: /pdc load <filename> <target> [key] [--overwrite]
+ * Usage: /pdc load <filename> <target> [key] [--overwrite]
  */
 public class Load implements SubcommandExecutor, TabCompletable {
 
@@ -48,7 +48,7 @@ public class Load implements SubcommandExecutor, TabCompletable {
             completions.add("entity:");
             completions.add("block:");
         } else if (args.length == 3) {
-            // Completar claves disponibles en el archivo
+            // Complete available keys in the file
             try {
                 String filename = args[0];
                 File saveFile = new File(SAVE_DIRECTORY, filename + ".json");
@@ -64,7 +64,7 @@ public class Load implements SubcommandExecutor, TabCompletable {
                     }
                 }
             } catch (Exception e) {
-                // Ignorar errores en tab completion
+                // Ignore errors in tab completion
             }
         } else if (args.length == 4) {
             // Completar flags
@@ -76,18 +76,18 @@ public class Load implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.load")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc load <filename> <target> [key]"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc load player_data @s <dark_gray>- Carga todos los datos guardados"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc load item_data @looking_at my_plugin:data <dark_gray>- Carga una clave específica"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc load <filename> <target> [key]"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+        sender.sendMessage(MM.toComponent("<gray>  /pdc load player_data @s <dark_gray>- Load all saved data"));
+        sender.sendMessage(MM.toComponent("<gray>  /pdc load item_data @looking_at my_plugin:data <dark_gray>- Load a specific key"));
             return;
         }
 
@@ -96,7 +96,7 @@ public class Load implements SubcommandExecutor, TabCompletable {
         String specificKey = null;
         boolean overwrite = false;
 
-        // Procesar argumentos adicionales
+        // Process additional arguments
         for (int i = 2; i < args.length; i++) {
             if (args[i].equals("--overwrite")) {
                 overwrite = true;
@@ -105,29 +105,29 @@ public class Load implements SubcommandExecutor, TabCompletable {
             }
         }
 
-        // Verificar si el archivo existe
+        // Check if file exists
         Map<NamespacedKey, Object> savedData = FileManager.loadData(filename);
         if (savedData == null) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El archivo '" + filename + ".json' no existe o no se pudo cargar."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The file '" + filename + ".json' does not exist or could not be loaded."));
             return;
         }
 
         if (savedData.isEmpty()) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El archivo '" + filename + ".json' está vacío."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The file '" + filename + ".json' is empty."));
             return;
         }
 
-        // Resolver target
+        // Resolve target
         TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage()));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Target error: " + targetResult.getErrorMessage()));
             return;
         }
 
-        // Verificar que el target pueda almacenar PDC
+        // Check that target can store PDC
         PersistentDataHolder targetHolder = targetResult.getTarget();
         if (targetHolder == null) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El target no puede almacenar datos PDC."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The target cannot store PDC data."));
             return;
         }
 
@@ -138,26 +138,26 @@ public class Load implements SubcommandExecutor, TabCompletable {
             int skippedKeys = 0;
 
             if (specificKey != null) {
-                // Cargar clave específica
+                // Load specific key
                 NamespacedKey key = NamespacedKey.fromString(specificKey);
                 if (key == null) {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Clave inválida: " + specificKey));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Invalid key: " + specificKey));
                     return;
                 }
 
                 if (!savedData.containsKey(key)) {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no existe en el archivo."));
-                    sender.sendMessage(MM.toComponent("<gray>Claves disponibles:"));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The key '" + specificKey + "' does not exist in the file."));
+                    sender.sendMessage(MM.toComponent("<gray>Available keys:"));
                     for (NamespacedKey availableKey : savedData.keySet()) {
                         sender.sendMessage(MM.toComponent("<gray>  - " + availableKey.toString()));
                     }
                     return;
                 }
 
-                // Verificar si ya existe y no se permite sobrescribir
+                // Check if it already exists and overwrite is not allowed
                 if (container.has(key) && !overwrite) {
-                    sender.sendMessage(MM.toComponent("<red>⚠ La clave '" + specificKey + "' ya existe en " + targetResult.getDescription() + "."));
-                    sender.sendMessage(MM.toComponent("<gray>Usa --overwrite para sobrescribir o especifica otra clave."));
+                    sender.sendMessage(MM.toComponent("<red>⚠ The key '" + specificKey + "' already exists in " + targetResult.getDescription() + "."));
+                    sender.sendMessage(MM.toComponent("<gray>Use --overwrite to overwrite or specify another key."));
                     return;
                 }
 
@@ -165,44 +165,43 @@ public class Load implements SubcommandExecutor, TabCompletable {
                 if (PDCUtils.setValue(container, key, value)) {
                     loadedKeys = 1;
                 } else {
-                    sender.sendMessage(MM.toComponent("<red>Error al cargar la clave '" + specificKey + "'."));
+                    sender.sendMessage(MM.toComponent("<red>Error loading the key '" + specificKey + "'."));
                     return;
                 }
             } else {
-                // Cargar todas las claves
+                // Load all keys
                 for (Map.Entry<NamespacedKey, Object> entry : savedData.entrySet()) {
                     NamespacedKey key = entry.getKey();
+                    Object value = entry.getValue();
                     
-                    // Verificar si ya existe y no se permite sobrescribir
+                    // Check if already exists and overwrite is not allowed
                     if (container.has(key) && !overwrite) {
-                        sender.sendMessage(MM.toComponent("<gray>⚠ Saltando clave existente: " + key.toString() + " (usa --overwrite para sobrescribir)"));
+                        sender.sendMessage(MM.toComponent("<gray>⚠ Skipping existing key: " + key.toString() + " (use --overwrite to overwrite)"));
                         skippedKeys++;
                         continue;
                     }
 
-                    if (PDCUtils.setValue(container, key, entry.getValue())) {
+                    if (PDCUtils.setValue(container, key, value)) {
                         loadedKeys++;
                     } else {
-                        sender.sendMessage(MM.toComponent("<gray>⚠ Error al cargar clave: " + key.toString()));
+                        sender.sendMessage(MM.toComponent("<gray>⚠ Error loading key: " + key.toString()));
                         skippedKeys++;
                     }
                 }
             }
 
-            // Mostrar resultado
-            sender.sendMessage(MM.toComponent("<green>✓ Datos PDC cargados exitosamente:"));
-            sender.sendMessage(MM.toComponent("<gray>Archivo: <white>" + filename + ".json"));
+            // Show results
+            sender.sendMessage(MM.toComponent("<green>✓ PDC data loaded successfully:"));
+            sender.sendMessage(MM.toComponent("<gray>File: <white>" + filename + ".json"));
             sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
-            sender.sendMessage(MM.toComponent("<gray>Claves cargadas: <white>" + loadedKeys));
+            sender.sendMessage(MM.toComponent("<gray>Keys loaded: <white>" + loadedKeys));
             if (skippedKeys > 0) {
-                sender.sendMessage(MM.toComponent("<gray>Claves saltadas: <white>" + skippedKeys));
+                sender.sendMessage(MM.toComponent("<gray>Keys skipped: <white>" + skippedKeys));
             }
 
         } catch (Exception e) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al cargar datos PDC: " + e.getMessage()));
-            Main.getInstance().getLogger().warning("Error en PDC Load: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error loading PDC data: " + e.getMessage()));
+            Main.getInstance().getLogger().warning("Error in PDC Load: " + e.getMessage());
         }
     }
-
-
 }

@@ -12,12 +12,15 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
@@ -68,6 +71,7 @@ public abstract class BaseTest {
         // Configurar permisos para el sender
         when(sender.hasPermission(anyString())).thenReturn(true);
         doNothing().when(sender).sendMessage(anyString());
+        doNothing().when(sender).sendMessage(any(net.kyori.adventure.text.Component.class));
         
         // Configurar mocks básicos
         setupPlayerMock();
@@ -128,16 +132,70 @@ public abstract class BaseTest {
      * Verifica que se haya enviado un mensaje específico al sender.
      */
     protected void verifyMessageSent(CommandSender sender, String expectedMessage) {
-        verify(sender).sendMessage(argThat((String message) -> 
-            message.contains(expectedMessage)));
+        // Verificar tanto String como Component
+        try {
+            verify(sender).sendMessage(argThat(new ArgumentMatcher<String>() {
+                @Override
+                public boolean matches(String message) {
+                    System.out.println("DEBUG - Mensaje String enviado: '" + message + "'");
+                    System.out.println("DEBUG - Mensaje esperado: '" + expectedMessage + "'");
+                    return message.contains(expectedMessage);
+                }
+            }));
+        } catch (Exception e) {
+            verify(sender).sendMessage(argThat(new ArgumentMatcher<net.kyori.adventure.text.Component>() {
+                @Override
+                public boolean matches(net.kyori.adventure.text.Component message) {
+                    String plainText = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(message);
+                    System.out.println("DEBUG - Mensaje Component enviado: '" + plainText + "'");
+                    System.out.println("DEBUG - Mensaje esperado: '" + expectedMessage + "'");
+                    return plainText.contains(expectedMessage);
+                }
+            }));
+        }
     }
-    
+
     /**
-     * Verifica que se haya enviado un mensaje que contenga el texto esperado.
+     * Verifica que el sender haya recibido un mensaje que contenga el texto esperado.
+     * Funciona tanto con mensajes String como Component.
      */
     protected void verifyMessageContains(CommandSender sender, String expectedText) {
-        verify(sender, atLeastOnce()).sendMessage(argThat((String message) -> 
-            message.toLowerCase().contains(expectedText.toLowerCase())));
+        boolean foundMessage = false;
+        
+        // Intentar capturar mensajes Component (que es lo que usan los comandos PDC con MM.toComponent)
+        ArgumentCaptor<net.kyori.adventure.text.Component> componentCaptor = ArgumentCaptor.forClass(net.kyori.adventure.text.Component.class);
+        try {
+            verify(sender, atLeastOnce()).sendMessage(componentCaptor.capture());
+            for (net.kyori.adventure.text.Component component : componentCaptor.getAllValues()) {
+                String messageText = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(component);
+                if (messageText.toLowerCase().contains(expectedText.toLowerCase())) {
+                    foundMessage = true;
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            // Si no hay mensajes Component, intentar con String
+            ArgumentCaptor<String> stringCaptor = ArgumentCaptor.forClass(String.class);
+            try {
+                verify(sender, atLeastOnce()).sendMessage(stringCaptor.capture());
+                for (String message : stringCaptor.getAllValues()) {
+                    // Remover códigos de color MiniMessage para la comparación
+                    String cleanMessage = message.replaceAll("<[^>]+>", "");
+                    if (cleanMessage.toLowerCase().contains(expectedText.toLowerCase())) {
+                        foundMessage = true;
+                        break;
+                    }
+                }
+            } catch (Exception ex) {
+                // No hay mensajes de ningún tipo
+            }
+        }
+        
+        // Verificar que se encontró el texto en al menos uno de los tipos de mensaje
+        assertTrue(foundMessage, 
+            "Expected message containing '" + expectedText + "' was not found in any sent messages");
     }
     
     /**

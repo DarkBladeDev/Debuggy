@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Comando para obtener valores del PersistentDataContainer de un target.
- * Uso: /pdc get <target> [key]
+ * Command to get values from the PersistentDataContainer of a target.
+ * Usage: /pdc get <target> [key]
  */
 public class Get implements SubcommandExecutor, TabCompletable {
 
@@ -31,22 +31,22 @@ public class Get implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.get")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc get <target> <key>"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc get @s my_plugin:data <dark_gray>- Obtiene el valor de una clave"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc get @looking_at custom:level <dark_gray>- Obtiene datos del bloque/entidad"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc get <target> <key>"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc get @s my_plugin:data <dark_gray>- Gets the value of a key"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc get @looking_at custom:level <dark_gray>- Gets data from block/entity"));
             return;
         }
 
-        // Resolver el target
+        // Resolve the target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
             sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage()));
@@ -55,41 +55,41 @@ public class Get implements SubcommandExecutor, TabCompletable {
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos PDC."));
+            sender.sendMessage(MM.toComponent("<red>The specified target cannot store PDC data."));
             return;
         }
 
-        // Si se especifica una clave, mostrar solo ese valor
+        // If a key is specified, show only that value
         if (args.length >= 2) {
             String keyString = args[1];
             if (!ValidationUtils.isValidKey(keyString)) {
-                sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
+                sender.sendMessage("<red>Invalid key. Use only letters, numbers, hyphens and dots.");
                 return;
             }
 
             NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
             if (key == null) {
-                sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
+                sender.sendMessage("<red>Invalid key format. Use 'namespace:key' or just 'key'.");
                 return;
             }
 
             displaySingleValue(sender, container, key, targetResult.getDescription());
         } else {
-            // Mostrar todas las claves y valores
+            // Show all keys and values
             displayAllValues(sender, container, targetResult.getDescription());
         }
     }
 
     /**
-     * Muestra un valor específico del PDC.
+     * Displays a specific value from the PDC.
      */
     private void displaySingleValue(CommandSender sender, PersistentDataContainer container, NamespacedKey key, String targetDesc) {
         if (!container.has(key)) {
-            sender.sendMessage("<red>La clave '" + key + "' no existe en " + targetDesc + ".");
+            sender.sendMessage("<red>The key '" + key + "' does not exist in " + targetDesc + ".");
             return;
         }
 
-        // Intentar obtener el valor con diferentes tipos
+        // Try to get the value with different types
         Object value = getValueFromContainer(container, key);
         if (value != null) {
             sender.sendMessage("<green>=== PDC Value ====");
@@ -98,18 +98,18 @@ public class Get implements SubcommandExecutor, TabCompletable {
             sender.sendMessage("<gray>Type: <white>" + value.getClass().getSimpleName());
             sender.sendMessage("<gray>Value: <white>" + value);
         } else {
-            sender.sendMessage("<red>No se pudo obtener el valor para la clave '" + key + "'.");
+            sender.sendMessage("<red>Could not get the value for the key '" + key + "'.");
         }
     }
 
     /**
-     * Muestra todos los valores del PDC.
+     * Displays all values from the PDC.
      */
     private void displayAllValues(CommandSender sender, PersistentDataContainer container, String targetDesc) {
         Set<NamespacedKey> keys = container.getKeys();
         
         if (keys.isEmpty()) {
-            sender.sendMessage("<gray>" + targetDesc + " no tiene datos PDC almacenados.");
+            sender.sendMessage("<gray>" + targetDesc + " has no PDC data stored.");
             return;
         }
 
@@ -124,7 +124,7 @@ public class Get implements SubcommandExecutor, TabCompletable {
                 String type = value.getClass().getSimpleName();
                 String displayValue = value.toString();
                 
-                // Truncar valores muy largos
+                // Truncate very long values
                 if (displayValue.length() > 50) {
                     displayValue = displayValue.substring(0, 47) + "...";
                 }
@@ -135,10 +135,10 @@ public class Get implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Intenta obtener un valor del container probando diferentes tipos de datos.
+     * Tries to get a value from the container by testing different data types.
      */
     private Object getValueFromContainer(PersistentDataContainer container, NamespacedKey key) {
-        // Probar diferentes tipos de datos en orden de probabilidad
+        // Try different data types in order of probability
         try {
             if (container.has(key, PersistentDataType.STRING)) {
                 return container.get(key, PersistentDataType.STRING);
@@ -177,7 +177,7 @@ public class Get implements SubcommandExecutor, TabCompletable {
                 return longs != null ? "long[" + longs.length + "]" : null;
             }
         } catch (Exception e) {
-            // Si hay error al obtener el valor, continuar con el siguiente tipo
+            // If there's an error getting the value, continue with the next type
         }
         
         return null;
@@ -188,19 +188,19 @@ public class Get implements SubcommandExecutor, TabCompletable {
         List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar targets
+            // Complete targets
             completions.add("player:");
             completions.add("entity:");
             completions.add("block:");
             completions.add("looking");
             
-            // Agregar nombres de jugadores online
+            // Add online player names
             if (sender instanceof Player) {
                 plugin.getServer().getOnlinePlayers().forEach(p -> 
                     completions.add("player:" + p.getName()));
             }
         } else if (args.length == 2) {
-            // Completar claves existentes si es posible
+            // Complete existing keys if possible
             try {
                 TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
                 if (targetResult.isSuccess() && targetResult.getTarget().getPersistentDataContainer() != null) {
@@ -208,7 +208,7 @@ public class Get implements SubcommandExecutor, TabCompletable {
                     container.getKeys().forEach(key -> completions.add(key.toString()));
                 }
             } catch (Exception e) {
-                // Ignorar errores en tab completion
+                // Ignore errors in tab completion
             }
         }
         

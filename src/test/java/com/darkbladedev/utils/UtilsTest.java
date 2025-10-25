@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Pruebas unitarias para las utilidades del sistema.
- * Cubre TargetResolver y ValidationUtils.
+ * Unit tests for system utilities.
+ * Covers TargetResolver and ValidationUtils.
  */
 class UtilsTest extends BaseTest {
 
@@ -45,17 +45,17 @@ class UtilsTest extends BaseTest {
     protected void setUp() {
         super.setUp();
         
-        // Configurar mocks básicos
+        // Configure basic mocks
         when(player.getWorld()).thenReturn(world);
         when(targetPlayer.getName()).thenReturn("TestTarget");
         when(targetPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
         
-        // Configurar TileState mock
+        // Configure TileState mock
         Location mockLocation = new Location(world, 10, 64, 20);
         when(tileState.getLocation()).thenReturn(mockLocation);
         when(tileState.getType()).thenReturn(Material.CHEST);
         
-        // Configurar Block mock para devolver TileState
+        // Configure Block mock to return TileState
         when(block.getState()).thenReturn(tileState);
     }
     
@@ -66,7 +66,7 @@ class UtilsTest extends BaseTest {
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería resolver jugador por nombre")
+    @DisplayName("TargetResolver - Should resolve player by name")
     void testResolvePlayerByName() {
         // Arrange
         String targetName = "TestTarget";
@@ -76,37 +76,37 @@ class UtilsTest extends BaseTest {
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "player:" + targetName);
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertEquals(targetPlayer, result.getTarget(), "El target debería ser el jugador correcto");
-        assertTrue(result.getDescription().contains("TestTarget"), "La descripción debería contener el nombre del jugador");
+        assertNotNull(result, "Result should not be null");
+        assertEquals(targetPlayer, result.getTarget(), "Target should be the correct player");
+        assertTrue(result.getDescription().contains("TestTarget"), "Description should contain the player name");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería resolver 'me' como el sender")
+    @DisplayName("TargetResolver - Should resolve 'me' as the sender")
     void testResolveMeTarget() {
         // Act
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "me");
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertEquals(player, result.getTarget(), "El target debería ser el sender");
-        assertTrue(result.getDescription().contains("TestPlayer"), "La descripción debería contener el nombre del sender");
+        assertNotNull(result, "Result should not be null");
+        assertEquals(player, result.getTarget(), "Target should be the sender");
+        assertTrue(result.getDescription().contains("TestPlayer"), "Description should contain the sender name");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería resolver '@s' como el sender")
+    @DisplayName("TargetResolver - Should resolve '@s' as the sender")
     void testResolveSelfTarget() {
         // Act
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "@s");
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertEquals(player, result.getTarget(), "El target debería ser el sender");
-        assertTrue(result.getDescription().contains("TestPlayer"), "La descripción debería contener el nombre del sender");
+        assertNotNull(result, "Result should not be null");
+        assertEquals(player, result.getTarget(), "Target should be the sender");
+        assertTrue(result.getDescription().contains("TestPlayer"), "Description should contain the sender name");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería manejar jugador no encontrado")
+    @DisplayName("TargetResolver - Should handle player not found")
     void testResolveNonExistentPlayer() {
         // Arrange
         String targetName = "NonExistentPlayer";
@@ -116,13 +116,13 @@ class UtilsTest extends BaseTest {
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "player:" + targetName);
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertFalse(result.isSuccess(), "El resultado debería indicar fallo");
-        assertTrue(result.getErrorMessage().contains("no encontrado"), "El mensaje de error debería indicar que no se encontró");
+        assertNotNull(result, "Result should not be null");
+        assertFalse(result.isSuccess(), "Result should indicate failure");
+        assertTrue(result.getErrorMessage().contains("no encontrado"), "Error message should indicate not found");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería manejar coordenadas de bloque")
+    @DisplayName("TargetResolver - Should handle block coordinates")
     void testResolveBlockCoordinates() {
         // Arrange
         String coordinates = "10,64,20";
@@ -132,14 +132,14 @@ class UtilsTest extends BaseTest {
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "block:" + coordinates);
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertTrue(result.isSuccess(), "El resultado debería ser exitoso");
-        assertNotNull(result.getTarget(), "El target no debería ser null");
-        assertEquals(tileState, result.getTarget(), "El target debería ser el mock de TileState");
+        assertNotNull(result, "Result should not be null");
+        assertTrue(result.isSuccess(), "Result should be successful");
+        assertNotNull(result.getTarget(), "Target should not be null");
+        assertEquals(tileState, result.getTarget(), "Target should be the TileState mock");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería manejar coordenadas inválidas")
+    @DisplayName("TargetResolver - Should handle invalid coordinates")
     void testResolveInvalidCoordinates() {
         // Arrange
         String invalidCoordinates = "invalid,coords,here";
@@ -148,13 +148,13 @@ class UtilsTest extends BaseTest {
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "block:" + invalidCoordinates);
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertFalse(result.isSuccess(), "El resultado debería indicar fallo");
-        assertTrue(result.getErrorMessage().contains("no encontrado") || result.getErrorMessage().contains("no válido"), "El mensaje de error debería indicar bloque no encontrado o no válido");
+        assertNotNull(result, "Result should not be null");
+        assertFalse(result.isSuccess(), "Result should indicate failure");
+        assertTrue(result.getErrorMessage().contains("not found") || result.getErrorMessage().contains("invalid"), "Error message should indicate block not found or invalid");
     }
     
     @Test
-    @DisplayName("TargetResolver - Debería resolver UUID")
+    @DisplayName("TargetResolver - Should resolve UUID")
     void testResolvePlayerByUUID() {
         // Arrange
         UUID targetUUID = targetPlayer.getUniqueId();
@@ -165,13 +165,13 @@ class UtilsTest extends BaseTest {
         TargetResolver.TargetResult result = TargetResolver.resolveTarget(player, "player:" + uuidString);
         
         // Assert
-        assertNotNull(result, "El resultado no debería ser null");
-        assertEquals(targetPlayer, result.getTarget(), "El target debería ser el jugador correcto");
-        assertTrue(result.getDescription().contains("TestTarget"), "La descripción debería contener el nombre del jugador");
+        assertNotNull(result, "Result should not be null");
+        assertEquals(targetPlayer, result.getTarget(), "Target should be the correct player");
+        assertTrue(result.getDescription().contains("TestTarget"), "Description should contain the player name");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar permisos correctamente")
+    @DisplayName("ValidationUtils - Should validate permissions correctly")
     void testValidatePermissions() {
         // Arrange
         String permission = "debuggy.test.permission";
@@ -181,12 +181,12 @@ class UtilsTest extends BaseTest {
         boolean hasPermission = ValidationUtils.hasPermission(player, permission);
         
         // Assert
-        assertTrue(hasPermission, "El jugador debería tener el permiso");
+        assertTrue(hasPermission, "Player should have the permission");
         verify(player).hasPermission(permission);
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería rechazar permisos faltantes")
+    @DisplayName("ValidationUtils - Should reject missing permissions")
     void testValidatePermissionsDenied() {
         // Arrange
         String permission = "debuggy.test.permission";
@@ -196,12 +196,12 @@ class UtilsTest extends BaseTest {
         boolean hasPermission = ValidationUtils.hasPermission(player, permission);
         
         // Assert
-        assertFalse(hasPermission, "El jugador no debería tener el permiso");
+        assertFalse(hasPermission, "Player should not have the permission");
         verify(player).hasPermission(permission);
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar argumentos mínimos")
+    @DisplayName("ValidationUtils - Should validate minimum arguments")
     void testValidateMinimumArguments() {
         // Arrange
         String[] args = {"arg1", "arg2", "arg3"};
@@ -211,11 +211,11 @@ class UtilsTest extends BaseTest {
         boolean isValid = ValidationUtils.hasMinimumArgs(args, minRequired);
         
         // Assert
-        assertTrue(isValid, "Los argumentos deberían ser suficientes");
+        assertTrue(isValid, "Arguments should be sufficient");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería rechazar argumentos insuficientes")
+    @DisplayName("ValidationUtils - Should reject insufficient arguments")
     void testValidateInsufficientArguments() {
         // Arrange
         String[] args = {"arg1"};
@@ -225,101 +225,101 @@ class UtilsTest extends BaseTest {
         boolean isValid = ValidationUtils.hasMinimumArgs(args, minRequired);
         
         // Assert
-        assertFalse(isValid, "Los argumentos deberían ser insuficientes");
+        assertFalse(isValid, "Arguments should be insufficient");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar números enteros")
+    @DisplayName("ValidationUtils - Should validate integers")
     void testValidateInteger() {
-        // Test casos válidos
-        assertTrue(ValidationUtils.isValidInteger("123"), "'123' debería ser un entero válido");
-        assertTrue(ValidationUtils.isValidInteger("-456"), "'-456' debería ser un entero válido");
-        assertTrue(ValidationUtils.isValidInteger("0"), "'0' debería ser un entero válido");
+        // Test valid cases
+        assertTrue(ValidationUtils.isValidInteger("123"), "'123' should be a valid integer");
+        assertTrue(ValidationUtils.isValidInteger("-456"), "'-456' should be a valid integer");
+        assertTrue(ValidationUtils.isValidInteger("0"), "'0' should be a valid integer");
         
-        // Test casos inválidos
-        assertFalse(ValidationUtils.isValidInteger("abc"), "'abc' no debería ser un entero válido");
-        assertFalse(ValidationUtils.isValidInteger("12.34"), "'12.34' no debería ser un entero válido");
-        assertFalse(ValidationUtils.isValidInteger(""), "Cadena vacía no debería ser un entero válido");
-        assertFalse(ValidationUtils.isValidInteger(null), "null no debería ser un entero válido");
+        // Test invalid cases
+        assertFalse(ValidationUtils.isValidInteger("abc"), "'abc' should not be a valid integer");
+        assertFalse(ValidationUtils.isValidInteger("12.34"), "'12.34' should not be a valid integer");
+        assertFalse(ValidationUtils.isValidInteger(""), "Empty string should not be a valid integer");
+        assertFalse(ValidationUtils.isValidInteger(null), "null should not be a valid integer");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar números decimales")
+    @DisplayName("ValidationUtils - Should validate decimal numbers")
     void testValidateDouble() {
-        // Test casos válidos
-        assertTrue(ValidationUtils.isValidDouble("123.45"), "'123.45' debería ser un double válido");
-        assertTrue(ValidationUtils.isValidDouble("-67.89"), "'-67.89' debería ser un double válido");
-        assertTrue(ValidationUtils.isValidDouble("0.0"), "'0.0' debería ser un double válido");
-        assertTrue(ValidationUtils.isValidDouble("42"), "'42' debería ser un double válido");
+        // Test valid cases
+        assertTrue(ValidationUtils.isValidDouble("123.45"), "'123.45' should be a valid double");
+        assertTrue(ValidationUtils.isValidDouble("-67.89"), "'-67.89' should be a valid double");
+        assertTrue(ValidationUtils.isValidDouble("0.0"), "'0.0' should be a valid double");
+        assertTrue(ValidationUtils.isValidDouble("42"), "'42' should be a valid double");
         
-        // Test casos inválidos
-        assertFalse(ValidationUtils.isValidDouble("abc"), "'abc' no debería ser un double válido");
-        assertFalse(ValidationUtils.isValidDouble("12.34.56"), "'12.34.56' no debería ser un double válido");
-        assertFalse(ValidationUtils.isValidDouble(""), "Cadena vacía no debería ser un double válido");
-        assertFalse(ValidationUtils.isValidDouble(null), "null no debería ser un double válido");
+        // Test invalid cases
+        assertFalse(ValidationUtils.isValidDouble("abc"), "'abc' should not be a valid double");
+        assertFalse(ValidationUtils.isValidDouble("12.34.56"), "'12.34.56' should not be a valid double");
+        assertFalse(ValidationUtils.isValidDouble(""), "Empty string should not be a valid double");
+        assertFalse(ValidationUtils.isValidDouble(null), "null should not be a valid double");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar valores booleanos")
+    @DisplayName("ValidationUtils - Should validate boolean values")
     void testValidateBoolean() {
-        // Test casos válidos
-        assertTrue(ValidationUtils.isValidBoolean("true"), "'true' debería ser un boolean válido");
-        assertTrue(ValidationUtils.isValidBoolean("false"), "'false' debería ser un boolean válido");
-        assertTrue(ValidationUtils.isValidBoolean("TRUE"), "'TRUE' debería ser un boolean válido");
-        assertTrue(ValidationUtils.isValidBoolean("FALSE"), "'FALSE' debería ser un boolean válido");
+        // Test valid cases
+        assertTrue(ValidationUtils.isValidBoolean("true"), "'true' should be a valid boolean");
+        assertTrue(ValidationUtils.isValidBoolean("false"), "'false' should be a valid boolean");
+        assertTrue(ValidationUtils.isValidBoolean("TRUE"), "'TRUE' should be a valid boolean");
+        assertTrue(ValidationUtils.isValidBoolean("FALSE"), "'FALSE' should be a valid boolean");
         
-        // Test casos inválidos
-        assertFalse(ValidationUtils.isValidBoolean("yes"), "'yes' no debería ser un boolean válido");
-        assertFalse(ValidationUtils.isValidBoolean("no"), "'no' no debería ser un boolean válido");
-        assertFalse(ValidationUtils.isValidBoolean("1"), "'1' no debería ser un boolean válido");
-        assertFalse(ValidationUtils.isValidBoolean("0"), "'0' no debería ser un boolean válido");
-        assertFalse(ValidationUtils.isValidBoolean(""), "Cadena vacía no debería ser un boolean válido");
-        assertFalse(ValidationUtils.isValidBoolean(null), "null no debería ser un boolean válido");
+        // Test invalid cases
+        assertFalse(ValidationUtils.isValidBoolean("yes"), "'yes' should not be a valid boolean");
+        assertFalse(ValidationUtils.isValidBoolean("no"), "'no' should not be a valid boolean");
+        assertFalse(ValidationUtils.isValidBoolean("1"), "'1' should not be a valid boolean");
+        assertFalse(ValidationUtils.isValidBoolean("0"), "'0' should not be a valid boolean");
+        assertFalse(ValidationUtils.isValidBoolean(""), "Empty string should not be a valid boolean");
+        assertFalse(ValidationUtils.isValidBoolean(null), "null should not be a valid boolean");
     }
     
     @Test
-    @DisplayName("ValidationUtils - Debería validar nombres de archivos")
+    @DisplayName("ValidationUtils - Should validate file names")
     void testValidateFileName() {
-        // Test casos válidos
-        assertTrue(ValidationUtils.isValidFileName("test.json"), "'test.json' debería ser un nombre válido");
-        assertTrue(ValidationUtils.isValidFileName("data_backup.yml"), "'data_backup.yml' debería ser un nombre válido");
-        assertTrue(ValidationUtils.isValidFileName("config-2024.txt"), "'config-2024.txt' debería ser un nombre válido");
+        // Test valid cases
+        assertTrue(ValidationUtils.isValidFileName("test.json"), "'test.json' should be a valid name");
+        assertTrue(ValidationUtils.isValidFileName("data_backup.yml"), "'data_backup.yml' should be a valid name");
+        assertTrue(ValidationUtils.isValidFileName("config-2024.txt"), "'config-2024.txt' should be a valid name");
         
-        // Test casos inválidos
-        assertFalse(ValidationUtils.isValidFileName("test/file.json"), "Nombres con '/' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test\\file.json"), "Nombres con '\\' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test:file.json"), "Nombres con ':' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test*file.json"), "Nombres con '*' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test?file.json"), "Nombres con '?' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test<file.json"), "Nombres con '<' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test>file.json"), "Nombres con '>' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName("test|file.json"), "Nombres con '|' no deberían ser válidos");
-        assertFalse(ValidationUtils.isValidFileName(""), "Cadena vacía no debería ser un nombre válido");
-        assertFalse(ValidationUtils.isValidFileName(null), "null no debería ser un nombre válido");
+        // Test invalid cases
+        assertFalse(ValidationUtils.isValidFileName("test/file.json"), "Names with '/' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test\\file.json"), "Names with '\\' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test:file.json"), "Names with ':' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test*file.json"), "Names with '*' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test?file.json"), "Names with '?' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test<file.json"), "Names with '<' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test>file.json"), "Names with '>' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName("test|file.json"), "Names with '|' should not be valid");
+        assertFalse(ValidationUtils.isValidFileName(""), "Empty string should not be a valid name");
+        assertFalse(ValidationUtils.isValidFileName(null), "null should not be a valid name");
     }
 
     @Test
-    @DisplayName("ValidationUtils - Debería validar claves PDC correctamente")
+    @DisplayName("ValidationUtils - Should validate PDC keys correctly")
     void testValidateKey() {
-        // Test casos válidos - formato simple
-        assertTrue(ValidationUtils.isValidKey("simple_key"), "'simple_key' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("test123"), "'test123' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("data-backup"), "'data-backup' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("config.value"), "'config.value' debería ser una clave válida");
+        // Test valid cases - simple format
+        assertTrue(ValidationUtils.isValidKey("simple_key"), "'simple_key' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("test123"), "'test123' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("data-backup"), "'data-backup' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("config.value"), "'config.value' should be a valid key");
         
-        // Test casos válidos - formato namespace:key
-        assertTrue(ValidationUtils.isValidKey("heartless:zombie_infection_counter"), "'heartless:zombie_infection_counter' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("minecraft:custom_data"), "'minecraft:custom_data' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("plugin:player_data"), "'plugin:player_data' debería ser una clave válida");
-        assertTrue(ValidationUtils.isValidKey("namespace:sub/path"), "'namespace:sub/path' debería ser una clave válida");
+        // Test valid cases - namespace:key format
+        assertTrue(ValidationUtils.isValidKey("heartless:zombie_infection_counter"), "'heartless:zombie_infection_counter' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("minecraft:custom_data"), "'minecraft:custom_data' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("plugin:player_data"), "'plugin:player_data' should be a valid key");
+        assertTrue(ValidationUtils.isValidKey("namespace:sub/path"), "'namespace:sub/path' should be a valid key");
         
-        // Test casos inválidos
-        assertFalse(ValidationUtils.isValidKey(""), "Cadena vacía no debería ser una clave válida");
-        assertFalse(ValidationUtils.isValidKey(null), "null no debería ser una clave válida");
-        assertFalse(ValidationUtils.isValidKey("   "), "Espacios en blanco no deberían ser una clave válida");
-        assertFalse(ValidationUtils.isValidKey("key with spaces"), "Claves con espacios no deberían ser válidas");
-        assertFalse(ValidationUtils.isValidKey("key@invalid"), "Claves con '@' no deberían ser válidas");
-        assertFalse(ValidationUtils.isValidKey("key#invalid"), "Claves con '#' no deberían ser válidas");
-        assertFalse(ValidationUtils.isValidKey("key$invalid"), "Claves con '$' no deberían ser válidas");
+        // Test invalid cases
+        assertFalse(ValidationUtils.isValidKey(""), "Empty string should not be a valid key");
+        assertFalse(ValidationUtils.isValidKey(null), "null should not be a valid key");
+        assertFalse(ValidationUtils.isValidKey("   "), "Whitespace should not be a valid key");
+        assertFalse(ValidationUtils.isValidKey("key with spaces"), "Keys with spaces should not be valid");
+        assertFalse(ValidationUtils.isValidKey("key@invalid"), "Keys with '@' should not be valid");
+        assertFalse(ValidationUtils.isValidKey("key#invalid"), "Keys with '#' should not be valid");
+        assertFalse(ValidationUtils.isValidKey("key$invalid"), "Keys with '$' should not be valid");
     }
 }

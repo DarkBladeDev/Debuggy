@@ -24,8 +24,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 
 /**
- * Comando para guardar datos PDC en archivos JSON
- * Uso: /pdc save <target> <filename> [key]
+ * Command to save PDC data to JSON files
+ * Usage: /pdc save <target> <filename> [key]
  */
 public class Save implements SubcommandExecutor, TabCompletable {
 
@@ -37,7 +37,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
         List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar target
+            // Complete target
             completions.add("@p");
             completions.add("@s");
             completions.add("@looking_at");
@@ -45,13 +45,13 @@ public class Save implements SubcommandExecutor, TabCompletable {
             completions.add("entity:");
             completions.add("block:");
         } else if (args.length == 2) {
-            // Sugerir nombres de archivo
+            // Suggest filenames
             completions.add("backup_" + System.currentTimeMillis());
             completions.add("player_data");
             completions.add("entity_data");
             completions.add("block_data");
         } else if (args.length == 3) {
-            // Completar claves PDC disponibles del target
+            // Complete available PDC keys from target
             try {
                 TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
                 if (targetResult.isSuccess()) {
@@ -64,7 +64,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
                     }
                 }
             } catch (Exception e) {
-                // Ignorar errores en tab completion
+                // Ignore errors in tab completion
             }
         }
         
@@ -73,18 +73,18 @@ public class Save implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.save")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc save <target> <filename> [key]"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc save @s player_data <dark_gray>- Guarda todos los datos PDC"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc save @looking_at item_data my_plugin:data <dark_gray>- Guarda una clave específica"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc save <target> <filename> [key]"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc save @s player_data <dark_gray>- Save all PDC data"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc save @looking_at item_data my_plugin:data <dark_gray>- Save a specific key"));
             return;
         }
 
@@ -92,47 +92,47 @@ public class Save implements SubcommandExecutor, TabCompletable {
         String filename = args[1];
         String specificKey = args.length > 2 ? args[2] : null;
 
-        // Validar nombre de archivo
+        // Validate filename
         if (!isValidFilename(filename)) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Nombre de archivo inválido. Solo se permiten letras, números, guiones y guiones bajos."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Invalid filename. Only letters, numbers, hyphens and underscores are allowed."));
             return;
         }
 
-        // Resolver target
+        // Resolve target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, targetString);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error en target: " + targetResult.getErrorMessage()));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Target error: " + targetResult.getErrorMessage()));
             return;
         }
 
-        // Obtener container
+        // Get container
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>El target especificado no puede almacenar datos PDC."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The specified target cannot store PDC data."));
             return;
         }
 
         try {
-            // Crear directorio si no existe
+            // Create directory if it doesn't exist
             File saveDir = new File(SAVE_DIRECTORY);
             if (!saveDir.exists()) {
                 saveDir.mkdirs();
             }
 
-            // Preparar datos para guardar
+            // Prepare data to save
             Map<String, Object> dataToSave = new HashMap<>();
             int savedKeys = 0;
 
             if (specificKey != null) {
-                // Guardar clave específica
+                // Save specific key
                 NamespacedKey key = NamespacedKey.fromString(specificKey);
                 if (key == null) {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Clave inválida: " + specificKey));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Invalid key: " + specificKey));
                     return;
                 }
 
                 if (!container.has(key)) {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>La clave '" + specificKey + "' no existe en " + targetResult.getDescription() + "."));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>The key '" + specificKey + "' does not exist in " + targetResult.getDescription() + "."));
                     return;
                 }
 
@@ -141,15 +141,15 @@ public class Save implements SubcommandExecutor, TabCompletable {
                     dataToSave.put(key.toString(), value);
                     savedKeys = 1;
                 } else {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al obtener el valor de la clave '" + specificKey + "'."));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error getting the value of key '" + specificKey + "'."));
                     return;
                 }
             } else {
-                // Guardar todas las claves
+                // Save all keys
                 Set<NamespacedKey> keys = container.getKeys();
                 
                 if (keys.isEmpty()) {
-                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>" + targetResult.getDescription() + " no tiene datos PDC para guardar."));
+                    sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>" + targetResult.getDescription() + " has no PDC data to save."));
                     return;
                 }
 
@@ -162,7 +162,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
                 }
             }
 
-            // Crear metadata
+            // Create metadata
             JsonObject saveData = new JsonObject();
             JsonObject metadata = new JsonObject();
             metadata.addProperty("saved_by", sender.getName());
@@ -174,13 +174,13 @@ public class Save implements SubcommandExecutor, TabCompletable {
             saveData.add("metadata", metadata);
             saveData.add("data", gson.toJsonTree(dataToSave));
 
-            // Guardar archivo
+            // Save file
             File saveFile = new File(saveDir, filename + ".json");
             
-            // Verificar si el archivo ya existe
+            // Check if file already exists
             if (saveFile.exists()) {
-                sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>⚠ El archivo '" + filename + ".json' ya existe."));
-                sender.sendMessage(MM.toComponent("<gray>¿Deseas sobrescribirlo? Usa /pdc save " + targetString + " " + filename + "_" + System.currentTimeMillis() + " para crear uno nuevo."));
+                sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>⚠ The file '" + filename + ".json' already exists."));
+                sender.sendMessage(MM.toComponent("<gray>Do you want to overwrite it? Use /pdc save " + targetString + " " + filename + "_" + System.currentTimeMillis() + " to create a new one."));
                 return;
             }
 
@@ -188,25 +188,25 @@ public class Save implements SubcommandExecutor, TabCompletable {
                 gson.toJson(saveData, writer);
             }
 
-            // Confirmar la operación
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <green>✓ Datos PDC guardados exitosamente:"));
+            // Confirm the operation
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <green>✓ PDC data saved successfully:"));
             sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
-            sender.sendMessage(MM.toComponent("<gray>Archivo: <white>" + saveFile.getName()));
-            sender.sendMessage(MM.toComponent("<gray>Claves guardadas: <white>" + savedKeys));
-            sender.sendMessage(MM.toComponent("<gray>Ruta: <white>" + saveFile.getAbsolutePath()));
-            sender.sendMessage(MM.toComponent("<gray>Usa /pdc load " + filename + " <target> para restaurar los datos."));
+            sender.sendMessage(MM.toComponent("<gray>File: <white>" + saveFile.getName()));
+            sender.sendMessage(MM.toComponent("<gray>Keys saved: <white>" + savedKeys));
+            sender.sendMessage(MM.toComponent("<gray>Path: <white>" + saveFile.getAbsolutePath()));
+            sender.sendMessage(MM.toComponent("<gray>Use /pdc load " + filename + " <target> to restore the data."));
 
         } catch (IOException e) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al guardar el archivo: " + e.getMessage()));
-            Main.getInstance().getLogger().severe("Error al guardar PDC: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error saving the file: " + e.getMessage()));
+            Main.getInstance().getLogger().severe("Error saving PDC: " + e.getMessage());
         } catch (Exception e) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error al procesar datos PDC: " + e.getMessage()));
-            Main.getInstance().getLogger().warning("Error en PDC Save: " + e.getMessage());
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>Error processing PDC data: " + e.getMessage()));
+            Main.getInstance().getLogger().warning("Error in PDC Save: " + e.getMessage());
         }
     }
 
     /**
-     * Obtiene un valor del container
+     * Gets a value from the container
      */
     private Object getValue(PersistentDataContainer container, NamespacedKey key) {
         if (container.has(key, PersistentDataType.STRING)) {
@@ -232,7 +232,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
         }
         if (container.has(key, PersistentDataType.BYTE_ARRAY)) {
             byte[] array = container.get(key, PersistentDataType.BYTE_ARRAY);
-            // Convertir a lista para JSON
+            // Convert to list for JSON
             List<Integer> list = new ArrayList<>();
             for (byte b : array) {
                 list.add((int) b);
@@ -241,7 +241,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
         }
         if (container.has(key, PersistentDataType.INTEGER_ARRAY)) {
             int[] array = container.get(key, PersistentDataType.INTEGER_ARRAY);
-            // Convertir a lista para JSON
+            // Convert to list for JSON
             List<Integer> list = new ArrayList<>();
             for (int i : array) {
                 list.add(i);
@@ -250,7 +250,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
         }
         if (container.has(key, PersistentDataType.LONG_ARRAY)) {
             long[] array = container.get(key, PersistentDataType.LONG_ARRAY);
-            // Convertir a lista para JSON
+            // Convert to list for JSON
             List<Long> list = new ArrayList<>();
             for (long l : array) {
                 list.add(l);
@@ -261,19 +261,19 @@ public class Save implements SubcommandExecutor, TabCompletable {
     }
 
     /**
-     * Valida si un nombre de archivo es válido
+     * Validates if a filename is valid
      */
     private boolean isValidFilename(String filename) {
         if (filename == null || filename.trim().isEmpty()) {
             return false;
         }
         
-        // Solo permitir letras, números, guiones y guiones bajos
+        // Only allow letters, numbers, hyphens and underscores
         return filename.matches("^[a-zA-Z0-9_-]+$") && filename.length() <= 50;
     }
 
     /**
-     * Obtiene la lista de archivos guardados
+     * Gets the list of saved files
      */
     public static List<String> getSavedFiles() {
         List<String> files = new ArrayList<>();
@@ -284,7 +284,7 @@ public class Save implements SubcommandExecutor, TabCompletable {
             if (fileList != null) {
                 for (File file : fileList) {
                     String name = file.getName();
-                    files.add(name.substring(0, name.length() - 5)); // Remover .json
+                    files.add(name.substring(0, name.length() - 5)); // Remove .json
                 }
             }
         }

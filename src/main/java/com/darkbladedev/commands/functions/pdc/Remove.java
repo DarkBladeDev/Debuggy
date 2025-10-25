@@ -14,10 +14,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Comando para remover claves específicas del PersistentDataContainer de un target.
- * Uso: /pdc remove <target> <key>
+ * Command to remove specific keys from a target's PersistentDataContainer.
+ * Usage: /pdc remove <target> <key>
  */
 public class Remove implements SubcommandExecutor, TabCompletable {
 
@@ -29,71 +30,87 @@ public class Remove implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.remove")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 2) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc remove <target> <key>"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @s my_plugin:data <dark_gray>- Elimina una clave específica"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @looking_at custom:level <dark_gray>- Elimina datos del bloque/entidad"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc remove <target> <key>"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @s my_plugin:data <dark_gray>- Remove a specific key"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc remove @looking_at custom:level <dark_gray>- Remove data from block/entity"));
             return;
         }
 
         // Resolver el target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
-            sender.sendMessage("<red>" + targetResult.getErrorMessage());
+            sender.sendMessage(MM.toComponent("<red>" + targetResult.getErrorMessage()));
             return;
         }
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
+            sender.sendMessage(MM.toComponent("<red>The specified target cannot store PDC data."));
             return;
         }
 
         // Validar y crear la clave
         String keyString = args[1];
         if (!ValidationUtils.isValidKey(keyString)) {
-            sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
+            sender.sendMessage(MM.toComponent("<red>Invalid key: " + keyString));
             return;
         }
 
-        NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
+        NamespacedKey key = NamespacedKey.fromString(keyString);
         if (key == null) {
-            sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
+            sender.sendMessage(MM.toComponent("<red>Invalid key format: " + keyString));
             return;
         }
 
         // Verificar si la clave existe
         if (!container.has(key)) {
-            sender.sendMessage("<red>La clave '" + key + "' no existe en " + targetResult.getDescription() + ".");
+            sender.sendMessage(MM.toComponent("<red>Key not found: <white>" + key));
+            sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
+            
+            // Sugerir claves similares si existen
+            Set<NamespacedKey> availableKeys = container.getKeys();
+            if (!availableKeys.isEmpty()) {
+                sender.sendMessage(MM.toComponent("<gray>Available keys:"));
+                int count = 0;
+                for (NamespacedKey availableKey : availableKeys) {
+                    if (count >= 5) {
+                        sender.sendMessage(MM.toComponent("<gray>  ... and " + (availableKeys.size() - count) + " more"));
+                        break;
+                    }
+                    sender.sendMessage(MM.toComponent("<gray>  • <white>" + availableKey));
+                    count++;
+                }
+            }
             return;
         }
 
-        // Obtener información del valor antes de eliminarlo (para mostrar confirmación)
+        // Get value information before removing it (to show confirmation)
         Object oldValue = getValueFromContainer(container, key);
         String oldValueStr = oldValue != null ? oldValue.toString() : "unknown";
         String oldType = oldValue != null ? oldValue.getClass().getSimpleName() : "unknown";
 
-        // Remover la clave
+        // Remove the key
         container.remove(key);
 
-        // Confirmar la eliminación
-        sender.sendMessage("<green>✓ Clave removida exitosamente:");
-        sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
-        sender.sendMessage("<gray>Key: <white>" + key);
-        sender.sendMessage("<gray>Previous Type: <white>" + oldType);
-        sender.sendMessage("<gray>Previous Value: <white>" + (oldValueStr.length() > 50 ? oldValueStr.substring(0, 47) + "..." : oldValueStr));
+        // Confirm removal
+        sender.sendMessage(MM.toComponent("<green>✓ Key removed successfully:"));
+        sender.sendMessage(MM.toComponent("<gray>Target: <white>" + targetResult.getDescription()));
+        sender.sendMessage(MM.toComponent("<gray>Key: <white>" + key));
+        sender.sendMessage(MM.toComponent("<gray>Previous Type: <white>" + oldType));
+        sender.sendMessage(MM.toComponent("<gray>Previous Value: <white>" + (oldValueStr.length() > 50 ? oldValueStr.substring(0, 47) + "..." : oldValueStr)));
     }
 
     /**
-     * Intenta obtener un valor del container para mostrar información antes de eliminarlo.
+     * Tries to get a value from the container to show information before removing it.
      */
     private Object getValueFromContainer(PersistentDataContainer container, NamespacedKey key) {
         try {
@@ -135,7 +152,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
                 return longs != null ? "long[" + longs.length + "]" : null;
             }
         } catch (Exception e) {
-            // Si hay error al obtener el valor, continuar
+            // If there's an error getting the value, continue
         }
         
         return null;
@@ -146,19 +163,19 @@ public class Remove implements SubcommandExecutor, TabCompletable {
         List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar targets
+            // Complete targets
             completions.add("player:");
             completions.add("entity:");
             completions.add("block:");
             completions.add("looking");
             
-            // Agregar nombres de jugadores online
+            // Add online player names
             if (sender instanceof Player) {
                 plugin.getServer().getOnlinePlayers().forEach(p -> 
                     completions.add("player:" + p.getName()));
             }
         } else if (args.length == 2) {
-            // Completar claves existentes del target
+            // Complete existing keys from target
             try {
                 TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
                 if (targetResult.isSuccess() && targetResult.getTarget().getPersistentDataContainer() != null) {
@@ -166,7 +183,7 @@ public class Remove implements SubcommandExecutor, TabCompletable {
                     container.getKeys().forEach(key -> completions.add(key.toString()));
                 }
             } catch (Exception e) {
-                // Ignorar errores en tab completion
+                // Ignore errors in tab completion
             }
         }
         

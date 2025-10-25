@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Comando para limpiar todas las claves del PersistentDataContainer de un target.
- * Uso: /pdc clear <target> [confirm]
+ * Command to clear all keys from a target's PersistentDataContainer.
+ * Usage: /pdc clear <target> [confirm]
  */
 public class Clear implements SubcommandExecutor, TabCompletable {
 
@@ -29,101 +29,98 @@ public class Clear implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.clear")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 1) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc clear <target> [--confirm]"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc clear @s --confirm <dark_gray>- Limpia todos los datos PDC del jugador"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc clear @looking_at --confirm <dark_gray>- Limpia datos del bloque/entidad"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc clear <target> [--confirm]"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+        sender.sendMessage(MM.toComponent("<gray>  /pdc clear @s --confirm <dark_gray>- Clear all PDC data from player"));
+        sender.sendMessage(MM.toComponent("<gray>  /pdc clear @looking_at --confirm <dark_gray>- Clear data from block/entity"));
             return;
         }
 
-        // Resolver el target
+        // Resolve the target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
             sender.sendMessage("<red>" + targetResult.getErrorMessage());
             return;
         }
 
-        PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
-        if (container == null) {
-            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
+        PersistentDataContainer targetPDC = targetResult.getTarget().getPersistentDataContainer();
+        if (targetPDC == null) {
+            sender.sendMessage("<red>The specified target cannot store PDC data.");
             return;
         }
+        Set<NamespacedKey> keys = targetPDC.getKeys();
 
-        // Obtener todas las claves antes de limpiar
-        Set<NamespacedKey> keys = container.getKeys();
-        
         if (keys.isEmpty()) {
-            sender.sendMessage("<gray>" + targetResult.getDescription() + " no tiene datos PDC para limpiar.");
+            sender.sendMessage("<gray>" + targetResult.getDescription() + " has no PDC data to clear.");
             return;
         }
 
-        // Verificar confirmación
-        boolean confirmed = args.length >= 2 && args[1].equalsIgnoreCase("confirm");
-        
-        if (!confirmed) {
-            // Mostrar advertencia y solicitar confirmación
-            sender.sendMessage("<red>⚠ ADVERTENCIA: Esta operación eliminará TODAS las claves PDC del target.");
+        // Check if operation should be confirmed
+        boolean confirm = args.length > 1 && (args[1].equalsIgnoreCase("--confirm") || args[1].equalsIgnoreCase("confirm"));
+
+        if (!confirm) {
+            // Show warning and preview
+            sender.sendMessage("<red>⚠ WARNING: This operation will delete ALL PDC keys from the target.");
             sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
-            sender.sendMessage("<gray>Claves a eliminar: <white>" + keys.size());
+            sender.sendMessage("<gray>Keys to delete: <white>" + keys.size());
             sender.sendMessage("");
-            
-            // Mostrar preview de las claves que se eliminarán
-            sender.sendMessage("<gray>Claves que serán eliminadas:");
+
+            // Show some keys as preview
             int count = 0;
             for (NamespacedKey key : keys) {
-                if (count >= 10) {
-                    sender.sendMessage("<gray>  ... y " + (keys.size() - count) + " más");
+                if (count >= 5) {
+                    sender.sendMessage("<gray>  ... and " + (keys.size() - count) + " more");
                     break;
                 }
                 sender.sendMessage("<gray>  • <white>" + key);
                 count++;
             }
-            
+
             sender.sendMessage("");
-            sender.sendMessage("<yellow>Para confirmar, ejecuta: <white>/pdc clear " + args[0] + " confirm");
+            sender.sendMessage("<yellow>To confirm, run: <white>/pdc clear " + args[0] + " confirm");
             return;
         }
 
-        // Realizar la limpieza
-        List<NamespacedKey> removedKeys = new ArrayList<>(keys);
+        // Proceed with clearing
+        List<NamespacedKey> removedKeys = new ArrayList<>();
         
-        // Limpiar todas las claves
         for (NamespacedKey key : keys) {
-            container.remove(key);
+            targetPDC.remove(key);
+            removedKeys.add(key);
         }
 
-        // Confirmar la operación
-        sender.sendMessage("<green>✓ PDC limpiado exitosamente:");
+        // Confirm the operation
+        sender.sendMessage("<green>✓ PDC cleared successfully:");
         sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
-        sender.sendMessage("<gray>Claves eliminadas: <white>" + removedKeys.size());
-        
-        // Mostrar algunas de las claves eliminadas
+        sender.sendMessage("<gray>Keys deleted: <white>" + removedKeys.size());
+
+        // Show some deleted keys as confirmation
         if (!removedKeys.isEmpty()) {
             sender.sendMessage("");
-            sender.sendMessage("<gray>Claves eliminadas:");
+            sender.sendMessage("<gray>Deleted keys:");
             int count = 0;
             for (NamespacedKey key : removedKeys) {
                 if (count >= 5) {
-                    sender.sendMessage("<gray>  ... y " + (removedKeys.size() - count) + " más");
+                    sender.sendMessage("<gray>  ... and " + (removedKeys.size() - count) + " more");
                     break;
                 }
                 sender.sendMessage("<gray>  • <white>" + key);
                 count++;
             }
         }
-        
-        // Verificar que realmente se limpiaron todas las claves
-        Set<NamespacedKey> remainingKeys = container.getKeys();
+
+        // Check if any keys remain (shouldn't happen, but for safety)
+        Set<NamespacedKey> remainingKeys = targetPDC.getKeys();
         if (!remainingKeys.isEmpty()) {
-            sender.sendMessage("<gold>⚠ Advertencia: Algunas claves no pudieron ser eliminadas (" + remainingKeys.size() + " restantes)");
+            sender.sendMessage("<gold>⚠ Warning: Some keys could not be deleted (" + remainingKeys.size() + " remaining)");
         }
     }
 
@@ -132,20 +129,21 @@ public class Clear implements SubcommandExecutor, TabCompletable {
         List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar targets
+            // Complete targets
             completions.add("player:");
             completions.add("entity:");
             completions.add("block:");
             completions.add("looking");
             
-            // Agregar nombres de jugadores online
+            // Add online player names
             if (sender instanceof Player) {
                 plugin.getServer().getOnlinePlayers().forEach(p -> 
                     completions.add("player:" + p.getName()));
             }
         } else if (args.length == 2) {
-            // Completar confirmación
+            // Complete confirmation
             completions.add("confirm");
+            completions.add("--confirm");
         }
         
         return completions;

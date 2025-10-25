@@ -21,8 +21,8 @@ import java.util.Arrays;
 import java.util.Set;
 
 /**
- * Comando para listar todos los tags NBT de un target.
- * Uso: /nbt list <target> [filter]
+ * Command to list all NBT tags of a target.
+ * Usage: /nbt list <target> [filter]
  */
 public class List implements SubcommandExecutor, TabCompletable {
 
@@ -36,14 +36,14 @@ public class List implements SubcommandExecutor, TabCompletable {
     public void execute(CommandSender sender, String[] args, Main plugin) {
         // Verificar permisos
         if (!ValidationUtils.hasNBTPermission(sender, "list")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando.</red>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command.</red>"));
             return;
         }
 
         // Validar argumentos mínimos
         if (args.length < 1) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /nbt list <target> [path]</gray>"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:</gray>"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /nbt list <target> [path]</gray>"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:</gray>"));
             sender.sendMessage(MM.toComponent("<gray>  /nbt list @s</gray>"));
             sender.sendMessage(MM.toComponent("<gray>  /nbt list @s CustomData</gray>"));
             return;
@@ -58,7 +58,7 @@ public class List implements SubcommandExecutor, TabCompletable {
 
         Object target = targetResult.getTarget();
         if (!TargetResolver.isValidNBTTarget(target)) {
-            sender.sendMessage(MM.toComponent("<red>El target especificado no puede almacenar datos NBT.</red>"));
+            sender.sendMessage(MM.toComponent("<red>The specified target cannot store NBT data.</red>"));
             return;
         }
 
@@ -69,7 +69,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             // Obtener el NBTCompound apropiado
             NBTCompound nbtCompound = getNBTCompound(target);
             if (nbtCompound == null) {
-                sender.sendMessage(MM.toComponent("<red>No se pudo acceder a los datos NBT del target.</red>"));
+                sender.sendMessage(MM.toComponent("<red>Could not access NBT data from the target.</red>"));
                 return;
             }
 
@@ -77,7 +77,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             Set<String> keys = nbtCompound.getKeys();
             
             if (keys.isEmpty()) {
-                sender.sendMessage(MM.toComponent("<gray>" + targetResult.getDescription() + " no tiene tags NBT almacenados.</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>" + targetResult.getDescription() + " has no NBT tags stored.</gray>"));
                 return;
             }
 
@@ -90,7 +90,7 @@ public class List implements SubcommandExecutor, TabCompletable {
             }
 
             if (filteredKeys.isEmpty()) {
-                sender.sendMessage(MM.toComponent("<gray>No se encontraron tags NBT que coincidan con el filtro '" + filter + "'.</gray>"));
+                sender.sendMessage(MM.toComponent("<gray>No NBT tags found matching the filter '" + filter + "'.</gray>"));
                 return;
             }
 
@@ -111,12 +111,12 @@ public class List implements SubcommandExecutor, TabCompletable {
             }
             
         } catch (Exception e) {
-            sender.sendMessage(MM.toComponent("<red>Error al procesar NBT: " + e.getMessage() + "</red>"));
+            sender.sendMessage(MM.toComponent("<red>Error processing NBT: " + e.getMessage() + "</red>"));
         }
     }
 
     /**
-     * Muestra información detallada de un tag NBT específico.
+     * Displays detailed information about a specific NBT tag.
      */
     private void displayNBTTag(CommandSender sender, NBTCompound nbt, String key) {
         try {

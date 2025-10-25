@@ -18,8 +18,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Comando para establecer valores en el PersistentDataContainer de un target.
- * Uso: /pdc set <target> <key> <type> <value>
+ * Command to set values in the PersistentDataContainer of a target.
+ * Usage: /pdc set <target> <key> <type> <value>
  */
 public class Set implements SubcommandExecutor, TabCompletable {
 
@@ -31,22 +31,23 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
     @Override
     public void execute(CommandSender sender, String[] args, Main plugin) {
-        // Verificar permisos
+        // Check permissions
         if (!sender.hasPermission("heartless.pdc.set")) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>No tienes permisos para usar este comando."));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <red>You don't have permission to use this command."));
             return;
         }
 
-        // Verificar argumentos mínimos
+        // Check minimum arguments
         if (args.length < 3) {
-            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Uso: /pdc set <target> <key> <value> [type]"));
-            sender.sendMessage(MM.toComponent("<gray>Ejemplos:"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc set @s my_plugin:level 5 <dark_gray>- Establece un valor entero"));
-            sender.sendMessage(MM.toComponent("<gray>  /pdc set @looking_at custom:name \"Mi Item\" string <dark_gray>- Establece texto"));
+            sender.sendMessage(MM.toComponent(plugin.getPrefix() + " <gray>Usage: /pdc set <target> <key> <value> [type]"));
+            sender.sendMessage(MM.toComponent("<gray>Examples:"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc set @s my_plugin:level 5 <dark_gray>- Set an integer value"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc set @looking_at custom:name \"My Item\" string <dark_gray>- Set text"));
+            sender.sendMessage(MM.toComponent("<gray>  /pdc set @p health 20.5 double <dark_gray>- Set decimal value"));
             return;
         }
 
-        // Resolver el target
+        // Resolve target
         TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
         if (!targetResult.isSuccess()) {
             sender.sendMessage("<red>" + targetResult.getErrorMessage());
@@ -55,42 +56,42 @@ public class Set implements SubcommandExecutor, TabCompletable {
 
         PersistentDataContainer container = targetResult.getTarget().getPersistentDataContainer();
         if (container == null) {
-            sender.sendMessage("<red>El target especificado no puede almacenar datos PDC.");
+            sender.sendMessage("<red>The specified target cannot store PDC data.");
             return;
         }
 
-        // Validar y crear la clave
+        // Validate and create key
         String keyString = args[1];
         if (!ValidationUtils.isValidKey(keyString)) {
-            sender.sendMessage("<red>Clave inválida. Use solo letras, números, guiones y puntos.");
+            sender.sendMessage("<red>Invalid key. Use only letters, numbers, hyphens and dots.");
             return;
         }
 
         NamespacedKey key = NamespacedKey.fromString(keyString, plugin);
         if (key == null) {
-            sender.sendMessage("<red>Formato de clave inválido. Use 'namespace:key' o solo 'key'.");
+            sender.sendMessage("<red>Invalid key format. Use 'namespace:key' or just 'key'.");
             return;
         }
 
-        // Obtener tipo y valor
+        // Get type and value
         String type = args[2].toLowerCase();
         String valueString = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
 
-        // Parsear y establecer el valor
+        // Parse and set the value
         if (setValueInContainer(container, key, type, valueString)) {
-            sender.sendMessage("<green>✓ Valor establecido exitosamente:");
+            sender.sendMessage("<green>✓ Value set successfully:");
             sender.sendMessage("<gray>Target: <white>" + targetResult.getDescription());
             sender.sendMessage("<gray>Key: <white>" + key);
             sender.sendMessage("<gray>Type: <white>" + type);
             sender.sendMessage("<gray>Value: <white>" + valueString);
         } else {
-            sender.sendMessage("<red>Error al establecer el valor. Verifique el tipo y formato del valor.");
-            sender.sendMessage("<gray>Tipos soportados: string, int, long, double, float, boolean, byte, short");
+            sender.sendMessage("<red>Error setting value. Check the type and format of the value.");
+            sender.sendMessage("<gray>Supported types: string, int, long, double, float, boolean, byte, short");
         }
     }
 
     /**
-     * Establece un valor en el container con el tipo especificado.
+     * Sets a value in the container with the specified type.
      */
     private boolean setValueInContainer(PersistentDataContainer container, NamespacedKey key, String type, String valueString) {
         try {
@@ -138,7 +139,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
                     
                 case "byte_array":
                 case "bytearray":
-                    // Formato: "1,2,3,4" o "1 2 3 4"
+                    // Format: "1,2,3,4" or "1 2 3 4"
                     String[] byteStrings = valueString.replace(",", " ").split("\\s+");
                     byte[] byteArray = new byte[byteStrings.length];
                     for (int i = 0; i < byteStrings.length; i++) {
@@ -149,7 +150,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
                     
                 case "int_array":
                 case "intarray":
-                    // Formato: "1,2,3,4" o "1 2 3 4"
+                    // Format: "1,2,3,4" or "1 2 3 4"
                     String[] intStrings = valueString.replace(",", " ").split("\\s+");
                     int[] intArray = new int[intStrings.length];
                     for (int i = 0; i < intStrings.length; i++) {
@@ -160,7 +161,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
                     
                 case "long_array":
                 case "longarray":
-                    // Formato: "1,2,3,4" o "1 2 3 4"
+                    // Format: "1,2,3,4" or "1 2 3 4"
                     String[] longStrings = valueString.replace(",", " ").split("\\s+");
                     long[] longArray = new long[longStrings.length];
                     for (int i = 0; i < longStrings.length; i++) {
@@ -182,19 +183,19 @@ public class Set implements SubcommandExecutor, TabCompletable {
         List<String> completions = new ArrayList<>();
         
         if (args.length == 1) {
-            // Completar targets
+            // Complete targets
             completions.add("player:");
             completions.add("entity:");
             completions.add("block:");
             completions.add("looking");
             
-            // Agregar nombres de jugadores online
+            // Add online player names
             if (sender instanceof Player) {
                 plugin.getServer().getOnlinePlayers().forEach(p -> 
                     completions.add("player:" + p.getName()));
             }
         } else if (args.length == 2) {
-            // Completar claves existentes si es posible
+            // Complete existing keys if possible
             try {
                 TargetResolver.TargetResult targetResult = TargetResolver.resolveTarget(sender, args[0]);
                 if (targetResult.isSuccess() && targetResult.getTarget().getPersistentDataContainer() != null) {
@@ -202,22 +203,22 @@ public class Set implements SubcommandExecutor, TabCompletable {
                     container.getKeys().forEach(key -> completions.add(key.toString()));
                 }
             } catch (Exception e) {
-                // Ignorar errores en tab completion
+                // Ignore errors in tab completion
             }
             
-            // Sugerir nuevas claves comunes
+            // Suggest common new keys
             completions.add("custom_data");
             completions.add("player_stats");
             completions.add("metadata");
         } else if (args.length == 3) {
-            // Completar tipos de datos
+            // Complete data types
             completions.addAll(Arrays.asList(
                 "string", "int", "long", "double", "float", 
                 "boolean", "byte", "short", "byte_array", 
                 "int_array", "long_array"
             ));
         } else if (args.length == 4) {
-            // Sugerir valores según el tipo
+            // Suggest values based on type
             String type = args[2].toLowerCase();
             switch (type) {
                 case "boolean":
@@ -225,7 +226,7 @@ public class Set implements SubcommandExecutor, TabCompletable {
                     completions.addAll(Arrays.asList("true", "false"));
                     break;
                 case "string":
-                    completions.addAll(Arrays.asList("\"texto_aqui\"", "valor"));
+                    completions.addAll(Arrays.asList("\"text_here\"", "value"));
                     break;
                 case "int":
                 case "integer":
